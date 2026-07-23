@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / React
+node_modules/
+dist/
+build/
+
+# Env / secrets
+.env
+.env.local
+
+# Data
+*.csv
+*.db
+
+# OS / Editor
+.DS_Store
+.vscode/

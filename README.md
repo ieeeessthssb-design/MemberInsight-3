@@ -1,0 +1,227 @@
+# MemberInsight
+
+**Plateforme d'analyse et de connaissance des membres IEEE ESSTHS**
+
+A web analytics dashboard reserved for IEEE ESSTHS officers. It visualizes member data, automatically computes an engagement score, filters and searches profiles, and generates reports. The project combines Python data science with React frontend development.
+
+> **Project 3** of the IEEE ESSTHS Student Branch — Programme Technique Estival 2026
+> Type: Data Science + Dashboard Web · Stack: Python + FastAPI + React
+
+**Associated SDGs:** SDG 4 (Quality Education) · SDG 16 (Transparent Governance) · SDG 9 (Innovation)
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Learning Objectives](#learning-objectives)
+- [Functional Scope](#functional-scope)
+- [Engagement Score Formula](#engagement-score-formula)
+- [Technical Architecture](#technical-architecture)
+- [Project Structure](#project-structure)
+- [Planning](#planning)
+- [Final Deliverables](#final-deliverables)
+- [Evaluation Criteria](#evaluation-criteria)
+- [Team](#team)
+- [Workflow & Conventions](#workflow--conventions)
+- [Data Confidentiality](#data-confidentiality)
+
+---
+
+## Overview
+
+MemberInsight gives IEEE ESSTHS officers a single place to understand the branch: who its members are, how engaged they are, and how that changes over time. Member records are cleaned and analyzed with a reproducible Python pipeline, exposed through a FastAPI backend, and presented in an interactive React dashboard.
+
+| | |
+|---|---|
+| **Duration** | 8 weeks (± 2 weeks depending on progress) |
+| **Team size** | 5 members |
+| **Methodology** | Scrum — 2-week sprints, async daily stand-up |
+| **Format** | 100% remote, except the final in-person pitch |
+| **Supervision** | 1 mandatory 30-min weekly meeting |
+| **Mid-term check** | End of Week 4 |
+| **Defense** | Pitch + live demo before a jury — September 2026 |
+
+---
+
+## Learning Objectives
+
+- Collecting and cleaning real-world data with Python + Pandas
+- Building reproducible analysis pipelines (Jupyter Notebooks)
+- Developing a Python backend API with FastAPI
+- Creating interactive visualizations with React + Recharts
+- Implementing rule-based scoring from business logic
+- Securing access with officer-only authentication
+
+---
+
+## Functional Scope
+
+### MVP — Required Features
+
+#### Main Dashboard
+- **Overview** — total members, active members, breakdown by year and specialty
+- **Interactive charts** — pie charts and histograms showing branch composition
+- **Time evolution** — member count curve by month / semester
+- **Top skills** — histogram of the most represented skills
+
+#### Member Profile & Engagement Score
+- **Member card** — name, cohort, specialty, events, certifications
+- **Engagement score** — 0–10 score computed automatically from the formula below
+- **Recommendations** — suggested certifications or training based on the profile
+
+#### Search & Filtering
+- **Search** — by name, specialty, year, skill, or engagement level
+- **Combinable filters** — e.g. 2nd-year CS members with a score above 7/10
+- **CSV export** — download the filtered result set
+
+### Bonus — Advanced Features (only if ahead of schedule)
+
+- **Automatic PDF reports** — monthly SB report, post-event report, Travel Grant report in one click
+- **Network graph** — links between members (collaborations, shared project groups)
+- **Attrition prediction** — members at risk of going inactive, via a simple ML model
+- **Clustering** — grouping members by similar profile (k-means)
+
+> Bonus features are only to be started once the MVP is fully validated. A team that ships a solid, well-documented MVP passes the programme — the bonus is a plus, never an obligation.
+
+---
+
+## Engagement Score Formula
+
+Each member receives an automatically computed score from 0 to 10:
+
+| Criterion | Points | Description |
+|---|---|---|
+| Event attendance | **+1 pt** | Per IEEE event attended |
+| Committee role | **+2 pts** | Member of an organizing committee |
+| IEEE certification obtained | **+1.5 pts** | Per validated certification |
+| Travel Grant application submitted | **+1 pt** | Regardless of the outcome |
+| Seniority in the branch | **+0.5 pt** | Per semester since the join date |
+| Inactivity > 3 months | **−1 pt** | No participation in any activity |
+
+---
+
+## Technical Architecture
+
+| Component | Technology | Role |
+|---|---|---|
+| Data analysis | Python + Pandas + Scikit-learn | Cleaning, transformation, scoring |
+| Notebooks | Jupyter Notebooks | Exploration and documentation |
+| Backend API | FastAPI (Python) | Exposing data to the frontend |
+| Database | PostgreSQL | Member data storage |
+| Frontend | React.js + Recharts | Interactive dashboard, visualizations |
+| Authentication | JWT or Supabase Auth | Officer-only access |
+| PDF generation *(bonus)* | ReportLab or WeasyPrint | Automatic report export |
+
+---
+
+## Project Structure
+
+```
+MemberInsight/
+├── backend/        # FastAPI application
+├── frontend/       # React dashboard
+├── notebooks/      # Jupyter notebooks (cleaning, analysis, scoring)
+├── data/           # Synthetic datasets (git-ignored)
+├── docs/           # Technical documentation
+└── README.md
+```
+
+---
+
+## Planning
+
+The 8-week programme runs as **4 sprints of 2 weeks**.
+
+| Phase | Weeks | Deliverables |
+|---|---|---|
+| Scoping & data | W1 | Data format defined, test data generated |
+| Python pipeline | W1–W3 | Pandas notebooks: cleaning, analysis, engagement score |
+| FastAPI backend | W3–W4 | Member endpoints, scores, aggregated statistics |
+| Frontend dashboard | W4–W6 | Interactive charts, dashboard, member card |
+| Search & filtering | W6–W7 | Search engine, filters, CSV export |
+| Testing & polish | W7 | Testing, auth security, interface fixes |
+| Report & defense | W8 | Final PFE report, pitch + demo |
+
+**Mid-term check:** end of Week 4 — progress evaluation and scope adjustment if needed.
+
+---
+
+## Final Deliverables
+
+1. Source code on GitHub (notebooks + FastAPI + React)
+2. Deployed web dashboard (Vercel / Render) or a documented local demo
+3. Commented Jupyter notebooks documenting the full analysis
+4. Technical documentation (database schema, API endpoints)
+5. PFE-format internship report
+6. Defense presentation with a live dashboard demo
+
+---
+
+## Evaluation Criteria
+
+| Criterion | Weight |
+|---|---|
+| Relevance and depth of the analyses | 25% |
+| Quality of the visualizations and interface | 25% |
+| Code quality and reproducibility | 20% |
+| Internship report | 15% |
+| Defense and demo | 15% |
+
+---
+
+## Team
+
+| Role | Focus | Member |
+|---|---|---|
+| Team lead / Scrum lead | Coordination, supervisor liaison, board management | _TBD_ |
+| Data / ML lead | Pandas pipeline, scoring logic, notebooks | _TBD_ |
+| Backend developer | FastAPI, PostgreSQL, authentication | _TBD_ |
+| Frontend developer | React dashboard, charts | _TBD_ |
+| QA & documentation | Testing, technical docs, report | _TBD_ |
+
+> Roles are informal and may rotate between sprints.
+
+---
+
+## Workflow & Conventions
+
+### Branching
+
+- `main` — protected; no direct pushes, merges from `dev` only
+- `dev` — integration branch where feature branches are merged
+- `feature/<task-name>` — one branch per task (e.g. `feature/engagement-score`)
+
+**Every merge requires a Pull Request reviewed by at least one teammate.**
+
+### Commit messages
+
+Prefix commits by type to keep history readable:
+
+```
+feat:     a new feature
+fix:      a bug fix
+docs:     documentation only
+chore:    tooling, config, scaffolding
+refactor: code change that neither fixes a bug nor adds a feature
+test:     adding or updating tests
+```
+
+### Scrum cadence
+
+- **Sprints:** 2 weeks
+- **Daily stand-up:** asynchronous, posted in the team channel
+- **Sprint review & retrospective:** at the end of each sprint
+- **Supervisor meeting:** weekly, 30 minutes, fixed slot
+
+---
+
+## Data Confidentiality
+
+⚠️ **Real member data is confidential.** Access is restricted to IEEE ESSTHS officers only.
+
+All development and testing is done against **synthetically generated data**. Real member records must never be committed to this repository, shared in demos, or included in any deliverable.
+
+---
+
+*IEEE ESSTHS Student Branch — Programme Technique Estival 2026*

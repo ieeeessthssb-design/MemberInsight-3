@@ -186,6 +186,19 @@ The 8-week programme runs as **4 sprints of 2 weeks**.
 
 ## Workflow & Conventions
 
+### Environment Setup
+
+Before running any Python code (notebooks or backend), each teammate should work inside a virtual environment so dependencies stay consistent across machines and don't collide with other projects:
+
+```bash
+python -m venv venv
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS/Linux
+pip install -r requirements.txt
+```
+
+Do this once per clone, and reactivate the `venv` each time you start working. Add any new dependency to `requirements.txt` (`pip freeze > requirements.txt`) so the rest of the team stays in sync. It's also worth adding `venv/` to `.gitignore` so nobody commits the environment folder.
+
 ### Branching
 
 - `main` — protected; no direct pushes, merges from `dev` only
@@ -225,4 +238,3 @@ All development and testing is done against **synthetically generated data**. Re
 ---
 
 *IEEE ESSTHS Student Branch — Programme Technique Estival 2026*
-

@@ -8,17 +8,21 @@ router = APIRouter(prefix="/members", tags=["members"])
 
 
 def _to_list(text: str | None) -> list[str]:
-    """Convertit 'IEEE-101;PMP' en ['IEEE-101', 'PMP']."""
+    """Convertit 'IEEE-101;PMP' en ['IEEE-101', 'PMP']; NULL ou '' -> []."""
     if not text:
         return []
     return [item.strip() for item in text.split(";") if item.strip()]
 
 
 def _member_to_out(member: models.Member) -> schemas.MemberOut:
-    data = schemas.MemberOut.model_validate(member)
-    data.certifications = _to_list(member.certifications)
-    data.skills = _to_list(member.skills)
-    return data
+    """Le stockage garde certifications/skills en texte separe par ';'.
+    On les convertit en listes AVANT la validation, sinon Pydantic rejette
+    une str la ou MemberOut attend List[str]."""
+    data = {col.name: getattr(member, col.name)
+            for col in models.Member.__table__.columns}
+    data["certifications"] = _to_list(member.certifications)
+    data["skills"] = _to_list(member.skills)
+    return schemas.MemberOut.model_validate(data)
 
 
 @router.get("", response_model=list[schemas.MemberOut])
@@ -56,7 +60,7 @@ def get_member_score(member_id: int, db: Session = Depends(get_db)):
     )
     return schemas.MemberScoreOut(
         member_id=member.member_id,
-        score=result.capped_score,
+        score=result.final_score,
         breakdown=schemas.ScoreBreakdown(
             events_points=result.events_points,
             committee_points=result.committee_points,
@@ -65,6 +69,6 @@ def get_member_score(member_id: int, db: Session = Depends(get_db)):
             seniority_points=result.seniority_points,
             inactivity_penalty=result.inactivity_penalty,
             raw_total=result.raw_total,
-            capped_score=result.capped_score,
+            final_score=result.final_score,
         ),
     )

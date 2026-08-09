@@ -4,7 +4,6 @@ from dataclasses import dataclass
 INACTIVITY_THRESHOLD_DAYS = 90       # confirmé par le notebook
 SEMESTER_LENGTH_DAYS = 182            # confirmé par le notebook
 SCORE_FLOOR = 0.0
-SCORE_CEILING = 10.0
 
 CERT_SEPARATOR = ";"  # ⚠️ à confirmer — notebook utilise ';', pas ','
 
@@ -25,7 +24,7 @@ class ScoreResult:
     seniority_points: float
     inactivity_penalty: float
     raw_total: float
-    capped_score: float
+    final_score: float
 
 
 def compute_engagement_score(
@@ -61,7 +60,7 @@ def compute_engagement_score(
         events_points + committee_points + certification_points
         + travel_grant_points + seniority_points + inactivity_penalty
     )
-    capped_score = max(SCORE_FLOOR, min(raw_total, SCORE_CEILING))
+    final_score = max(SCORE_FLOOR, raw_total)  # floor only -- no upper ceiling
 
     return ScoreResult(
         events_points=events_points,
@@ -71,5 +70,5 @@ def compute_engagement_score(
         seniority_points=seniority_points,
         inactivity_penalty=inactivity_penalty,
         raw_total=raw_total,
-        capped_score=capped_score,
+        final_score=final_score,
     )

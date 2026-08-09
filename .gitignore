@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+/bin/
 
 # Node / React
 node_modules/

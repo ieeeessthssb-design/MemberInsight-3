@@ -28,31 +28,10 @@ class ScoreBreakdown(BaseModel):
     seniority_points: float
     inactivity_penalty: float
     raw_total: float
-    capped_score: float
+    final_score: float
 
 
 class MemberScoreOut(BaseModel):
     member_id: int
     score: float
     breakdown: ScoreBreakdown
-
-
-class StatsOverview(BaseModel):
-    total_members: int
-    active_members: int
-    inactive_members: int
-
-
-class YearBreakdown(BaseModel):
-    year: str
-    count: int
-
-
-class SpecialtyBreakdown(BaseModel):
-    specialty: str
-    count: int
-
-
-class SkillCount(BaseModel):
-    skill: str
-    count: int

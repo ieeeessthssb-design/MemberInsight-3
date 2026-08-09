@@ -1,82 +1,105 @@
 import datetime
 from collections import Counter
-from fastapi import APIRouter, Depends
-from sqlalchemy import func
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
-from .. import models, schemas
+
 from ..database import get_db
 from ..scoring import INACTIVITY_THRESHOLD_DAYS
+from ..stats_schemas import StatsOverview, CategoryCount, MonthlyTrendPoint
+from ..models import Member
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
+SKILL_SEPARATOR = ";"
 
-@router.get("/overview", response_model=schemas.StatsOverview)
-def stats_overview(db: Session = Depends(get_db)):
-    total = db.query(func.count(models.Member.member_id)).scalar() or 0
+
+def _pct(part: int, whole: int) -> float:
+    return round(part / whole * 100, 1) if whole else 0.0
+
+
+def _split(text_value: str | None) -> list[str]:
+    """'Python; React' -> ['Python', 'React']; NULL or '' -> []."""
+    return [s.strip() for s in (text_value or "").split(SKILL_SEPARATOR) if s.strip()]
+
+
+MONTHLY_TREND_SQL = text("""
+WITH bounds AS (
+    SELECT date_trunc('month', MIN(join_date))::date AS first_month,
+           date_trunc('month', MAX(join_date))::date AS last_month
+    FROM members
+),
+months AS (
+    SELECT generate_series(first_month, last_month, interval '1 month')::date AS month
+    FROM bounds
+),
+joins_per_month AS (
+    SELECT date_trunc('month', join_date)::date AS month, COUNT(*) AS joined
+    FROM members GROUP BY 1
+)
+SELECT m.month,
+       COALESCE(j.joined, 0) AS joined,
+       SUM(COALESCE(j.joined, 0)) OVER (ORDER BY m.month) AS cumulative
+FROM months m
+LEFT JOIN joins_per_month j ON j.month = m.month
+ORDER BY m.month
+""")
+
+
+@router.get("/overview", response_model=StatsOverview)
+def overview(db: Session = Depends(get_db)):
+    total = db.query(func.count(Member.member_id)).scalar() or 0
     cutoff = datetime.date.today() - datetime.timedelta(days=INACTIVITY_THRESHOLD_DAYS)
     active = (
-        db.query(func.count(models.Member.member_id))
-        .filter(models.Member.last_activity_date >= cutoff)
-        .scalar()
-        or 0
+        db.query(func.count(Member.member_id))
+        .filter(Member.last_activity_date >= cutoff)
+        .scalar() or 0
     )
-    return schemas.StatsOverview(
+    return StatsOverview(
         total_members=total,
         active_members=active,
         inactive_members=total - active,
+        active_rate=_pct(active, total),
     )
 
 
-@router.get("/by-year", response_model=list[schemas.YearBreakdown])
-def stats_by_year(db: Session = Depends(get_db)):
+def _grouped(db: Session, column) -> list[CategoryCount]:
+    """Shared helper: count rows per distinct value of `column`, with percentages."""
     rows = (
-        db.query(models.Member.year, func.count(models.Member.member_id))
-        .group_by(models.Member.year)
-        .order_by(models.Member.year)
-        .all()
+        db.query(column, func.count(Member.member_id))
+        .group_by(column).order_by(column).all()
     )
-    return [schemas.YearBreakdown(year=year, count=count) for year, count in rows]
+    total = sum(c for _, c in rows)
+    return [CategoryCount(label=str(v), count=c, percentage=_pct(c, total))
+            for v, c in rows]
 
 
-@router.get("/monthly-trend")
-async def get_monthly_trend():
-    """
-    Return monthly membership trend data.
-    Shows cumulative members and new joins per month.
-    """
-    # مؤقتاً: بيانات تجريبية
-    # لاحقاً: ستجلب من قاعدة البيانات
-    return [
-        {"month": "2024-10", "joined": 12, "cumulative": 12},
-        {"month": "2024-11", "joined": 8, "cumulative": 20},
-        {"month": "2024-12", "joined": 0, "cumulative": 20},
-        {"month": "2025-01", "joined": 5, "cumulative": 25},
-        {"month": "2025-02", "joined": 0, "cumulative": 25},
-        {"month": "2025-03", "joined": 11, "cumulative": 36},
-        {"month": "2025-04", "joined": 9, "cumulative": 45},
-    ]
+@router.get("/by-year", response_model=list[CategoryCount])
+def by_year(db: Session = Depends(get_db)):
+    return _grouped(db, Member.year)
 
 
-@router.get("/by-specialty", response_model=list[schemas.SpecialtyBreakdown])
-def stats_by_specialty(db: Session = Depends(get_db)):
-    rows = (
-        db.query(models.Member.specialty, func.count(models.Member.member_id))
-        .group_by(models.Member.specialty)
-        .order_by(models.Member.specialty)
-        .all()
-    )
-    return [schemas.SpecialtyBreakdown(specialty=s, count=c) for s, c in rows]
+@router.get("/by-specialty", response_model=list[CategoryCount])
+def by_specialty(db: Session = Depends(get_db)):
+    return _grouped(db, Member.specialty)
 
 
-@router.get("/skills", response_model=list[schemas.SkillCount])
-def stats_skills(db: Session = Depends(get_db)):
-    """Top skills, most represented first."""
-    all_skills = db.query(models.Member.skills).all()
+@router.get("/skills", response_model=list[CategoryCount])
+def skills(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    """Top skills. Aggregated in Python because skills is a separated text column."""
     counter = Counter()
-    for (skills_text,) in all_skills:
-        items = [s.strip() for s in (skills_text or "").split(";") if s.strip()]
-        counter.update(items)
-    return [
-        schemas.SkillCount(skill=skill, count=count)
-        for skill, count in counter.most_common()
-    ]
+    for (skills_text,) in db.query(Member.skills).all():
+        counter.update(_split(skills_text))
+    total = sum(counter.values())
+    return [CategoryCount(label=s, count=c, percentage=_pct(c, total))
+            for s, c in counter.most_common(limit)]
+
+
+@router.get("/monthly-trend", response_model=list[MonthlyTrendPoint])
+def monthly_trend(db: Session = Depends(get_db)):
+    """Members joined per month plus running total, with empty months filled in."""
+    if not db.query(Member.member_id).first():
+        return []
+    rows = db.execute(MONTHLY_TREND_SQL).fetchall()
+    return [MonthlyTrendPoint(month=m, joined=j, cumulative=c) for m, j, c in rows]

@@ -1,21 +1,105 @@
-from fastapi import APIRouter
+import datetime
+from collections import Counter
 
-router = APIRouter(prefix="/stats", tags=["Stats"])
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, text
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..scoring import INACTIVITY_THRESHOLD_DAYS
+from ..stats_schemas import StatsOverview, CategoryCount, MonthlyTrendPoint
+from ..models import Member
+
+router = APIRouter(prefix="/stats", tags=["stats"])
+
+SKILL_SEPARATOR = ";"
 
 
-@router.get("/overview")
-def stats_overview():
-    """Placeholder — total and active member counts (Sprint 2)."""
-    return {"message": "Stats overview — not yet implemented", "data": {}}
+def _pct(part: int, whole: int) -> float:
+    return round(part / whole * 100, 1) if whole else 0.0
 
 
-@router.get("/by-year")
-def stats_by_year():
-    """Placeholder — member counts grouped by year (Sprint 2)."""
-    return {"message": "Stats by year — not yet implemented", "data": {}}
+def _split(text_value: str | None) -> list[str]:
+    """'Python; React' -> ['Python', 'React']; NULL or '' -> []."""
+    return [s.strip() for s in (text_value or "").split(SKILL_SEPARATOR) if s.strip()]
 
 
-@router.get("/by-specialty")
-def stats_by_specialty():
-    """Placeholder — member counts grouped by specialty (Sprint 2)."""
-    return {"message": "Stats by specialty — not yet implemented", "data": {}}
+MONTHLY_TREND_SQL = text("""
+WITH bounds AS (
+    SELECT date_trunc('month', MIN(join_date))::date AS first_month,
+           date_trunc('month', MAX(join_date))::date AS last_month
+    FROM members
+),
+months AS (
+    SELECT generate_series(first_month, last_month, interval '1 month')::date AS month
+    FROM bounds
+),
+joins_per_month AS (
+    SELECT date_trunc('month', join_date)::date AS month, COUNT(*) AS joined
+    FROM members GROUP BY 1
+)
+SELECT m.month,
+       COALESCE(j.joined, 0) AS joined,
+       SUM(COALESCE(j.joined, 0)) OVER (ORDER BY m.month) AS cumulative
+FROM months m
+LEFT JOIN joins_per_month j ON j.month = m.month
+ORDER BY m.month
+""")
+
+
+@router.get("/overview", response_model=StatsOverview)
+def overview(db: Session = Depends(get_db)):
+    total = db.query(func.count(Member.member_id)).scalar() or 0
+    cutoff = datetime.date.today() - datetime.timedelta(days=INACTIVITY_THRESHOLD_DAYS)
+    active = (
+        db.query(func.count(Member.member_id))
+        .filter(Member.last_activity_date >= cutoff)
+        .scalar() or 0
+    )
+    return StatsOverview(
+        total_members=total,
+        active_members=active,
+        inactive_members=total - active,
+        active_rate=_pct(active, total),
+    )
+
+
+def _grouped(db: Session, column) -> list[CategoryCount]:
+    """Shared helper: count rows per distinct value of `column`, with percentages."""
+    rows = (
+        db.query(column, func.count(Member.member_id))
+        .group_by(column).order_by(column).all()
+    )
+    total = sum(c for _, c in rows)
+    return [CategoryCount(label=str(v), count=c, percentage=_pct(c, total))
+            for v, c in rows]
+
+
+@router.get("/by-year", response_model=list[CategoryCount])
+def by_year(db: Session = Depends(get_db)):
+    return _grouped(db, Member.year)
+
+
+@router.get("/by-specialty", response_model=list[CategoryCount])
+def by_specialty(db: Session = Depends(get_db)):
+    return _grouped(db, Member.specialty)
+
+
+@router.get("/skills", response_model=list[CategoryCount])
+def skills(limit: int = Query(10, ge=1, le=50), db: Session = Depends(get_db)):
+    """Top skills. Aggregated in Python because skills is a separated text column."""
+    counter = Counter()
+    for (skills_text,) in db.query(Member.skills).all():
+        counter.update(_split(skills_text))
+    total = sum(counter.values())
+    return [CategoryCount(label=s, count=c, percentage=_pct(c, total))
+            for s, c in counter.most_common(limit)]
+
+
+@router.get("/monthly-trend", response_model=list[MonthlyTrendPoint])
+def monthly_trend(db: Session = Depends(get_db)):
+    """Members joined per month plus running total, with empty months filled in."""
+    if not db.query(Member.member_id).first():
+        return []
+    rows = db.execute(MONTHLY_TREND_SQL).fetchall()
+    return [MonthlyTrendPoint(month=m, joined=j, cumulative=c) for m, j, c in rows]

@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16
+    container_name: memberinsight_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user01
+      POSTGRES_PASSWORD: memberinsight_user***
+      POSTGRES_DB: memberinsight_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+
+volumes:
+  pgdata:

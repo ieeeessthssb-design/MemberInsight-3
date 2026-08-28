@@ -19,6 +19,7 @@ A web analytics dashboard reserved for IEEE ESSTHS officers. It visualizes membe
 - [Engagement Score Formula](#engagement-score-formula)
 - [Technical Architecture](#technical-architecture)
 - [Project Structure](#project-structure)
+- [Installation & Running](#installation--running)
 - [Planning](#planning)
 - [Final Deliverables](#final-deliverables)
 - [Evaluation Criteria](#evaluation-criteria)

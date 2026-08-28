@@ -1,6 +1,12 @@
 from app.routers import members, stats
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
 
 # App instance 
 app = FastAPI(
@@ -28,6 +34,15 @@ def read_root():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+# DB health check endpoint
+@app.get("/health/db")
+def health_check_db(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+    except OperationalError:
+        return JSONResponse(status_code=503, content={"status": "error"})
 
 # Include routers for members and stats
 app.include_router(members.router)

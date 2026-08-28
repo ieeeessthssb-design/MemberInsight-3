@@ -16,7 +16,7 @@
 3. The `members` table is created automatically on first startup.
    Verify with:
 ```bash
-   docker exec -it memberinsight_db psql -U memberinsight_user -d memberinsight_db -c "\dt"
+   docker exec -it memberinsight_db psql -U user01 -d memberinsight_db -c "\dt"
 ```
 4. The connection string for the backend is already configured in `.env`:
 

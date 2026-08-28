@@ -130,6 +130,114 @@ MemberInsight/
 
 ---
 
+## Installation & Running
+
+The stack runs as three pieces: a **PostgreSQL database** in Docker, the **FastAPI backend**, and the **React frontend**. Detailed, per-component instructions live in [docs/setup_guide.md](docs/setup_guide.md) — the steps below are the quickest path from a fresh clone to a running app.
+
+### Prerequisites
+
+| Tool | Version | Used for |
+|---|---|---|
+| Python | 3.11+ | Notebooks, backend API |
+| Node.js + npm | 18+ | React dashboard |
+| Docker Desktop | latest | PostgreSQL database |
+| Git | latest | Cloning, branching |
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ieeeessthssb-design/MemberInsight-3.git
+cd MemberInsight-3
+```
+
+### 2. Create the Python environment
+
+```bash
+python -m venv venv
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS/Linux
+pip install -r requirements.txt
+```
+
+Reactivate the `venv` every time you start working on the project.
+
+### 3. Start the database
+
+```bash
+docker compose up -d
+```
+
+This starts the `memberinsight_db` container (PostgreSQL 16) on port `5432` and runs `db/init/01_schema.sql` on first startup to create the tables.
+
+### 4. Configure the environment variables
+
+Create a `.env` file at the project root (it is git-ignored — never commit it):
+
+```
+DATABASE_URL=postgresql://user01:memberinsight_user***@localhost:5432/memberinsight_db
+```
+
+The credentials must match the ones in `docker-compose.yml`.
+
+### 5. Run the backend
+
+```bash
+cd backend
+uvicorn app.main:app --reload
+```
+
+> Run the command from inside `backend/` — the app imports itself as `app.main`, so that folder has to be the working directory.
+
+| URL | What it is |
+|---|---|
+| http://127.0.0.1:8000 | API root |
+| http://127.0.0.1:8000/docs | Interactive Swagger documentation |
+| http://127.0.0.1:8000/health | Health check |
+
+### 6. Run the frontend
+
+In a **second terminal**, from the project root:
+
+```bash
+cd frontend
+npm install        # first time only
+npm run dev
+```
+
+The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration.
+
+### Everyday startup
+
+Once the initial setup is done, starting the project takes three commands:
+
+| Terminal | Command | Result |
+|---|---|---|
+| 1 | `docker compose up -d` | Database on `:5432` |
+| 2 | `cd backend && uvicorn app.main:app --reload` | API on `:8000` |
+| 3 | `cd frontend && npm run dev` | Dashboard on `:5173` |
+
+### Running the notebooks
+
+With the virtual environment active, from the project root:
+
+```bash
+jupyter lab
+```
+
+Then open any notebook in `notebooks/`.
+
+### Shutting down
+
+Press `Ctrl+C` in the backend and frontend terminals, then stop the database:
+
+```bash
+docker compose down
+```
+
+Data is kept between restarts. To wipe it and re-run the init scripts, use `docker compose down -v`.
+
+---
+
 ## Planning
 
 The 8-week programme runs as **4 sprints of 2 weeks**.

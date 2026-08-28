@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: memberinsight_user***
       POSTGRES_DB: memberinsight_db
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d

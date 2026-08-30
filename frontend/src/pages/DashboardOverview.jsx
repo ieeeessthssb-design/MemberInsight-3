@@ -1,3 +1,4 @@
+import MemberTrendSection from "../components/MemberTrendSection.jsx";
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import members from '../data/members';
 import {

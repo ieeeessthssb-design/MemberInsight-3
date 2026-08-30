@@ -10,7 +10,10 @@ import {
   getAverageEngagementScore,
 } from '../utils/aggregations';
 <MemberTrendSection />
-const CHART_COLORS = ['#465FFF', '#12B76A', '#F79009', '#7A5AF8', '#F04438', '#667085'];
+<div className="chart-row">
+  <ByYearChart />
+  <BySpecialtyChart />
+</div>const CHART_COLORS = ['#465FFF', '#12B76A', '#F79009', '#7A5AF8', '#F04438', '#667085'];
 
 function StatCard({ badgeClass, icon, label, value, context }) {
   return (

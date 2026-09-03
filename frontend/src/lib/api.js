@@ -1,4 +1,5 @@
-// The module responsible for connecting to fastAPI
+// src/lib/api.js
+// One place that knows how to talk to the FastAPI backend.
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -9,8 +10,6 @@ if (!BASE_URL) {
   );
 }
 
-
-// Error handling
 export class ApiError extends Error {
   constructor({ message, kind, status = null, path }) {
     super(message);
@@ -30,55 +29,53 @@ function describeHttpError(status, body, path) {
   return `Request to ${path} failed with status ${status}.`;
 }
 
-export async function request(path, { signal, params }={}) {
-    const url = new URL(path, BASE_URL);
-
-    if (params) {
-        for (const[key, value] of Object.entries(params)){
-            if (value !== undefined && value !== null) {
-                url.searchParams.set(key, value);
-            }
-        }
+export async function request(path, { signal, params } = {}) {
+  const url = new URL(path, BASE_URL);
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null) {
+        url.searchParams.set(key, String(value));
+      }
     }
+  }
 
-    let response;
-
-    try {
+  let response;
+  try {
     response = await fetch(url, { signal, headers: { Accept: "application/json" } });
-    } catch (error) {
-        if (error.name === "AbortError") throw error; // not a failure; the caller cancelled
-        throw new ApiError({
-        kind: "network",
-        message: "Could not reach the API. Is the backend running?",
-        path,
-        });
-    }
+  } catch (error) {
+    if (error.name === "AbortError") throw error; // not a failure; the caller cancelled
+    throw new ApiError({
+      kind: "network",
+      message: "Could not reach the API. Is the backend running?",
+      path,
+    });
+  }
 
-    if (!response.ok) {
-        let body = null;
-        try {
-            body = await response.json();
-        } catch {
-            body = null;
-        }
-        throw new ApiError({
-            kind: "http",
-            status: response.status,
-            message: describeHttpError(response.status, body, path),
-            path,
-        });
-    }
-
+  if (!response.ok) {
+    let body = null;
     try {
-    return await response.json();
+      body = await response.json();
     } catch {
-        throw new ApiError({
-        kind: "parse",
-        status: response.status,
-        message: `The API returned a body that is not valid JSON: ${path}`,
-        path,
-        });
+      body = null;
     }
+    throw new ApiError({
+      kind: "http",
+      status: response.status,
+      message: describeHttpError(response.status, body, path),
+      path,
+    });
+  }
+
+  try {
+    return await response.json();
+  } catch {
+    throw new ApiError({
+      kind: "parse",
+      status: response.status,
+      message: `The API returned a body that is not valid JSON: ${path}`,
+      path,
+    });
+  }
 }
 
 // One named function per endpoint in the contract.

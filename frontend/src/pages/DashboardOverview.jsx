@@ -1,3 +1,4 @@
+import MemberTrendSection from "../components/MemberTrendSection.jsx";
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import members from '../data/members';
 import {
@@ -8,8 +9,11 @@ import {
   getMemberGrowthOverTime,
   getAverageEngagementScore,
 } from '../utils/aggregations';
-
-const CHART_COLORS = ['#465FFF', '#12B76A', '#F79009', '#7A5AF8', '#F04438', '#667085'];
+<MemberTrendSection />
+<div className="chart-row">
+  <ByYearChart />
+  <BySpecialtyChart />
+</div>const CHART_COLORS = ['#465FFF', '#12B76A', '#F79009', '#7A5AF8', '#F04438', '#667085'];
 
 function StatCard({ badgeClass, icon, label, value, context }) {
   return (

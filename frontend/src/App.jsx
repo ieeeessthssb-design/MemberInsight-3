@@ -1,5 +1,5 @@
-import './App.css';
-import DashboardOverview from './pages/DashboardOverview';
+// src/App.jsx
+import DashboardOverview from './pages/DashboardOverview.jsx';
 
 function App() {
   return <DashboardOverview />;

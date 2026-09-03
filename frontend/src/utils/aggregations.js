@@ -1,17 +1,20 @@
 
 import { calculateEngagementScore } from './engagementScore';
-export function getMemberTotals(members, referenceDate = new Date()) {
+
+export function getMemberTotals(members) {
+  if (!members || !Array.isArray(members)) {
+    return { total: 0, active: 0, inactive: 0 };
+  }
   const total = members.length;
-  const active = members.filter((m) => {
-    const monthsSinceActivity = (referenceDate.getFullYear() - new Date(m.lastActivityDate).getFullYear()) * 12
-      + (referenceDate.getMonth() - new Date(m.lastActivityDate).getMonth());
-    return monthsSinceActivity <= 3;
-  }).length;
-  return { total, active };
+  const active = members.filter(m => m.active).length;
+  const inactive = total - active;
+  return { total, active, inactive };
 }
 
-
 export function getBreakdownByYear(members) {
+  if (!members || !Array.isArray(members)) {
+    return [];
+  }
   const counts = {};
   members.forEach((m) => {
     counts[m.year] = (counts[m.year] || 0) + 1;
@@ -19,23 +22,31 @@ export function getBreakdownByYear(members) {
   return Object.entries(counts).map(([name, value]) => ({ name, value }));
 }
 
-
 export function getBreakdownBySpecialty(members) {
+  if (!members || !Array.isArray(members)) {
+    return [];
+  }
   const counts = {};
   members.forEach((m) => {
     counts[m.specialty] = (counts[m.specialty] || 0) + 1;
   });
   return Object.entries(counts).map(([name, value]) => ({ name, value }));
 }
-
-
 export function getTopSkills(members, limit = 10) {
+  // ✅ أضف هذا التحقق
+  if (!members || !Array.isArray(members)) {
+    return [];
+  }
+
   const counts = {};
   members.forEach((m) => {
-    m.skills.forEach((skill) => {
-      counts[skill] = (counts[skill] || 0) + 1;
-    });
+    if (m.skills && Array.isArray(m.skills)) {
+      m.skills.forEach((skill) => {
+        counts[skill] = (counts[skill] || 0) + 1;
+      });
+    }
   });
+
   return Object.entries(counts)
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value)

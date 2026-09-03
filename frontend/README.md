@@ -2,6 +2,37 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 20+ and npm
+
+### Install
+
+```bash
+cd frontend
+npm install
+```
+
+### Run (development)
+
+```bash
+npm run dev
+```
+
+This starts the Vite dev server (with hot module reload) and prints a local URL, typically http://localhost:5173.
+
+> This app calls a backend API, so make sure the backend service is running as well.
+
+### Other commands
+
+```bash
+npm run build    # production build, output to dist/
+npm run preview  # preview the production build locally
+npm run lint     # run ESLint
+```
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

@@ -183,3 +183,10 @@
   color: var(--color-text-muted);
   margin-bottom: 16px;
 }
+
+.trend-chart-warning {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--color-text-muted);
+  margin-top: 6px;
+}

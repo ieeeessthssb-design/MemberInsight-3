@@ -3,6 +3,7 @@ import { useApi } from "../hooks/useApi.js";
 import AsyncSection from "../components/AsyncSection.jsx";
 import StatCard from "../components/StatCard.jsx";
 import CategoryChart from "../components/CategoryChart.jsx";
+import MemberTrendSection from "../components/MemberTrendSection.jsx";
 import { getOverview, getByYear, getBySpecialty } from "../lib/api.js";
 
 function isOverviewEmpty(data) {
@@ -54,6 +55,7 @@ export default function OverviewPage() {
     <section aria-labelledby="overview-heading">
       <h2 id="overview-heading">Overview</h2>
       <Totals />
+      <MemberTrendSection />
       <div className="chart-row">
         <ByYearChart />
         <BySpecialtyChart />

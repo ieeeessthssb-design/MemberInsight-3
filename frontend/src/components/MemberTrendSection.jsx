@@ -25,7 +25,16 @@ export default function MemberTrendSection() {
           );
         }
 
-        return <TrendChart data={data} title="Membership over time" />;
+        return (
+          <>
+            <TrendChart data={data} title="Membership over time" />
+            {missing.length > 0 && (
+              <p className="trend-chart-warning">
+                Some months might be missing from this chart.
+              </p>
+            )}
+          </>
+        );
       }}
     </AsyncSection>
   );

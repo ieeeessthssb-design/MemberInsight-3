@@ -10,6 +10,8 @@ if (!BASE_URL) {
   );
 }
 
+
+// Error handling
 export class ApiError extends Error {
   constructor({ message, kind, status = null, path }) {
     super(message);

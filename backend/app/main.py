@@ -1,4 +1,5 @@
-from app.routers import members, stats
+from app.routers import members, stats, auth
+from app.database import engine, Base
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -18,7 +19,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+Base.metadata.create_all(bind=engine)
 # Root endpoint
 @app.get("/")
 def read_root():
@@ -32,3 +33,4 @@ def health_check():
 # Include routers for members and stats
 app.include_router(members.router)
 app.include_router(stats.router)
+app.include_router(auth.router)

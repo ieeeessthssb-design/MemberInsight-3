@@ -36,10 +36,40 @@ export function memberSearchTokens(member) {
   return [member.name, member.specialty, member.year, ...skills].flatMap(tokenize);
 }
 
+// Converts a value that might be a number, an empty string, or a
+// half-typed number string (from a controlled <input type="number">)
+// into either a finite number or null ("no bound set"). An empty
+// string is not the same as 0 here — 0 is a real, meaningful score.
+export function toFiniteNumberOrNull(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// Reads every distinct, non-empty value of `field` across the member
+// list, for populating a filter dropdown. The DB Schema doc lists
+// `year` and `specialty` as "select" fields but never gives a closed
+// list of options ("1st/2nd/3rd year etc.", "CS, EE, etc.") — so
+// dropdown options are derived from whichever members are actually
+// loaded, not hardcoded.
+export function getUniqueFieldValues(members, field) {
+  if (!Array.isArray(members)) return [];
+  const values = new Set();
+  for (const member of members) {
+    const value = member?.[field];
+    if (typeof value === "string" && value.trim() !== "") values.add(value);
+  }
+  return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
 export function searchMembers(members, query = {}) {
   if (!Array.isArray(members)) return [];
   const terms = tokenize(query.text ?? "");
   const engagementLevel = query.engagementLevel ?? null;
+  const year = query.year || null;
+  const specialty = query.specialty || null;
+  const scoreMin = toFiniteNumberOrNull(query.scoreMin);
+  const scoreMax = toFiniteNumberOrNull(query.scoreMax);
 
   return members.filter((member) => {
     const tokens = memberSearchTokens(member);
@@ -49,6 +79,24 @@ export function searchMembers(members, query = {}) {
     const matchesLevel =
       engagementLevel === null ||
       getEngagementLevel(member?.engagement_score) === engagementLevel;
-    return matchesText && matchesLevel;
+
+    const matchesYear = year === null || member?.year === year;
+    const matchesSpecialty = specialty === null || member?.specialty === specialty;
+
+    const score =
+      typeof member?.engagement_score === "number" && !Number.isNaN(member.engagement_score)
+        ? member.engagement_score
+        : null;
+    const matchesMin = scoreMin === null || (score !== null && score >= scoreMin);
+    const matchesMax = scoreMax === null || (score !== null && score <= scoreMax);
+
+    return (
+      matchesText &&
+      matchesLevel &&
+      matchesYear &&
+      matchesSpecialty &&
+      matchesMin &&
+      matchesMax
+    );
   });
 }

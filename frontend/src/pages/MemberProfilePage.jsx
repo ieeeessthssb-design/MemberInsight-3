@@ -1,8 +1,11 @@
 // src/pages/MemberProfilePage.jsx
+import { useMemo } from "react";
 import { useApi } from "../hooks/useApi.js";
 import AsyncSection from "../components/AsyncSection.jsx";
 import MemberProfileCard from "../components/MemberProfileCard.jsx";
 import ScoreDisplay from "../components/ScoreDisplay.jsx";
+import RecommendationsList from "../components/RecommendationsList.jsx";
+import { getRecommendations } from "../lib/recommendations.js";
 import { getMember, getMemberScore } from "../lib/api.js";
 
 function MemberDetails({ memberId }) {
@@ -10,9 +13,20 @@ function MemberDetails({ memberId }) {
     ({ signal }) => getMember(memberId, { signal }),
     [memberId]
   );
+
+  const recommendations = useMemo(
+    () => getRecommendations(state.data),
+    [state.data]
+  );
+
   return (
     <AsyncSection state={state} loadingMessage="Loading member…">
-      {(member) => <MemberProfileCard member={member} />}
+      {(member) => (
+        <>
+          <MemberProfileCard member={member} />
+          <RecommendationsList recommendations={recommendations} />
+        </>
+      )}
     </AsyncSection>
   );
 }

@@ -1,6 +1,14 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-router = APIRouter(prefix="/stats", tags=["Stats"])
+from ..security import require_officer
+
+# Guard the whole router: these endpoints serve the same member data as /members,
+# so any endpoint added here is officer-only by default rather than by memory.
+router = APIRouter(
+    prefix="/stats",
+    tags=["Stats"],
+    dependencies=[Depends(require_officer)],
+)
 
 
 @router.get("/overview")

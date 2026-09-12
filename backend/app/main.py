@@ -1,5 +1,6 @@
 from app.routers import members, stats, auth
 from app.database import engine, Base
+from app.seed import seed_members
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,6 +21,8 @@ app.add_middleware(
 )
 
 Base.metadata.create_all(bind=engine)
+seed_members()
+
 # Root endpoint
 @app.get("/")
 def read_root():

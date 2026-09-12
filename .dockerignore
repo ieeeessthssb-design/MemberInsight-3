@@ -1,0 +1,9 @@
+.git
+.venv
+venv
+node_modules
+frontend
+notebooks
+__pycache__
+*.pyc
+.env

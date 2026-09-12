@@ -39,8 +39,8 @@ function SignupPage({ onSwitchToLogin }) {
         {error && <div className="auth-error">{error}</div>}
         <label className="auth-label">Email</label>
         <input className="auth-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <label className="auth-label">Password</label>
-        <input className="auth-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+        <label className="auth-label">Password <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>(min 8 characters)</span></label>
+        <input className="auth-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         <button className="auth-button" type="submit">Sign up</button>
         <p className="auth-switch">Already have an account? <span onClick={onSwitchToLogin}>Sign in</span></p>
       </form>

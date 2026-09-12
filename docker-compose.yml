@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16
+    container_name: memberinsight_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user01
+      POSTGRES_PASSWORD: memberinsight_user***
+      POSTGRES_DB: memberinsight_db
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user01 -d memberinsight_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: memberinsight_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://user01:memberinsight_user***@db:5432/memberinsight_db
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in the repo-root .env}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

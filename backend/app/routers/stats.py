@@ -9,8 +9,15 @@ from ..database import get_db
 from ..scoring import INACTIVITY_THRESHOLD_DAYS
 from ..stats_schemas import StatsOverview, CategoryCount, MonthlyTrendPoint
 from ..models import Member
+from ..security import require_officer
 
-router = APIRouter(prefix="/stats", tags=["stats"])
+# Guard the whole router: these endpoints serve the same member data as /members,
+# so any endpoint added here is officer-only by default rather than by memory.
+router = APIRouter(
+    prefix="/stats",
+    tags=["stats"],
+    dependencies=[Depends(require_officer)],
+)
 
 SKILL_SEPARATOR = ";"
 

@@ -308,6 +308,30 @@ pip install -r requirements.txt
 
 Do this once per clone, and reactivate the `venv` each time you start working. Add any new dependency to `requirements.txt` (`pip freeze > requirements.txt`) so the rest of the team stays in sync. It's also worth adding `venv/` to `.gitignore` so nobody commits the environment folder.
 
+### Secrets & local config
+
+The backend reads its configuration from a `.env` file at the repo root. It is
+gitignored, so each teammate creates their own after cloning:
+
+```bash
+DB_PORT=5433
+DATABASE_URL=postgresql://user01:<password>@localhost:5433/memberinsight_db
+SECRET_KEY=<generate your own, see below>
+```
+
+Generate a signing key for `SECRET_KEY` (it signs the JWTs, so never commit it
+or share one between machines):
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+The backend refuses to start if `DATABASE_URL` or `SECRET_KEY` is missing,
+rather than silently falling back to an insecure default.
+
+> Note: write `backend/requirements.txt` as UTF-8. PowerShell's
+> `pip freeze > requirements.txt` emits UTF-16, which some tooling can't read.
+
 ### Branching
 
 - `main` — protected; no direct pushes, merges from `dev` only

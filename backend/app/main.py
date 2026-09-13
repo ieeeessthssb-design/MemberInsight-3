@@ -1,4 +1,6 @@
-from app.routers import members, stats
+from app.routers import members, stats, auth
+from app.database import engine, Base
+from app.seed import seed_members
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -24,6 +26,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+Base.metadata.create_all(bind=engine)
+seed_members()
 
 # Root endpoint
 @app.get("/")
@@ -47,3 +51,4 @@ def health_check_db(db: Session = Depends(get_db)):
 # Include routers for members and stats
 app.include_router(members.router)
 app.include_router(stats.router)
+app.include_router(auth.router)

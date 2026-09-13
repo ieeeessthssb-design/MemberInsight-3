@@ -1,24 +1,52 @@
-import { useState } from "react";
-import OverviewPage from "./pages/OverviewPage.jsx";
-import MemberProfilePage from "./pages/MemberProfilePage.jsx";
+import { useState } from 'react';
+import './App.css';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
+import DashboardOverview from './pages/DashboardOverview';
+import MembersPage from './pages/MembersPage';
 
-export default function App() {
-  // TEMPORARY member switcher — stands in for real routing/selection,
-  // which belongs to a different ticket.
-  const [memberId, setMemberId] = useState(1);
+function AppContent() {
+  const { isAuthenticated, logout } = useAuth();
+  const [authView, setAuthView] = useState('login');
+  const [page, setPage] = useState('overview');
+
+  if (!isAuthenticated) {
+    return authView === 'login'
+      ? <LoginPage onSwitchToSignup={() => setAuthView('signup')} />
+      : <SignupPage onSwitchToLogin={() => setAuthView('login')} />;
+  }
 
   return (
-    <main>
-      <h1>MemberInsight</h1>
-      <OverviewPage />
-      <hr />
-      <div>
-        <button onClick={() => setMemberId(1)}>Member 1</button>
-        <button onClick={() => setMemberId(2)}>Member 2</button>
-        <button onClick={() => setMemberId(51)}>No certifications</button>
-        <button onClick={() => setMemberId(999)}>Missing member</button>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-logo">Member<span>Insight</span></div>
+        <div className="sidebar-section-label">Menu</div>
+        <nav className="sidebar-nav">
+          <div className={`sidebar-item ${page === 'overview' ? 'active' : ''}`} onClick={() => setPage('overview')}>📊 Overview</div>
+          <div className={`sidebar-item ${page === 'members' ? 'active' : ''}`} onClick={() => setPage('members')}>👥 Members</div>
+        </nav>
+        <div className="sidebar-item" style={{ marginTop: 'auto', cursor: 'pointer' }} onClick={logout}>🚪 Log out</div>
+      </aside>
+      <div className="main-area">
+        <div className="topbar">
+          <input className="topbar-search" placeholder="Search members..." disabled />
+          <span className="officer-pill">Officer view</span>
+        </div>
+        <div className="main-content">
+          {page === 'overview' ? <DashboardOverview /> : <MembersPage />}
+        </div>
       </div>
-      <MemberProfilePage memberId={memberId} />
-    </main>
+    </div>
   );
 }
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}
+
+export default App;

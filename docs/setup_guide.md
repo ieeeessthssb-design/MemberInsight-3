@@ -34,6 +34,15 @@ DATABASE_URL=postgresql://user01:memberinsight_user***@localhost:5432/memberinsi
    docker compose down -v
    docker compose up -d
 ```
+
+7. If the backend refuses to start with `The members table predates the current schema`,
+   the database was created before the scored columns existed. Rebuild just the
+   `members` table from `data/members_scored.csv` (officer accounts in `users` are kept):
+```bash
+   cd backend && python -m app.seed --reset
+```
+   Regenerate that CSV first by re-running `notebooks/scoring_pipeline.ipynb` whenever the
+   scoring formula changes.
 ### Troubleshooting: `password authentication failed for user "user01"`
 
 If `psql -h localhost -p 5432 -U user01 -d memberinsight_db` rejects the

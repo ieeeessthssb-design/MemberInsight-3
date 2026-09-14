@@ -33,6 +33,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 from app.database import get_db  # noqa: E402
 from app.models import Member  # noqa: E402
+from app.security import require_officer  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -88,6 +89,9 @@ def client(db_session):
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    # /members and /stats are officer-only; these tests exercise the data
+    # contract, not authentication.
+    app.dependency_overrides[require_officer] = lambda: {"sub": "tests@local", "role": "officer"}
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()
 
@@ -122,3 +126,17 @@ def test_member_score_has_breakdown(client):
         "raw_total", "final_score",
     ]:
         assert key in breakdown, f"missing breakdown field: {key}"
+
+
+def test_member_includes_uncapped_engagement_score(client):
+    resp = client.get("/members/999001")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    score = client.get("/members/999001/score").json()["score"]
+    assert body["engagement_score"] == score
+
+
+def test_overview_reports_average_engagement_score(client):
+    resp = client.get("/stats/overview")
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["average_engagement_score"] >= 0

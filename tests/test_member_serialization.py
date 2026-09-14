@@ -10,7 +10,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.models import Member  # noqa: E402
-from app.routers.members import _member_to_out, _score  # noqa: E402
+from app.routers.members import _member_to_out  # noqa: E402
+from app.scoring import score_member  # noqa: E402
 
 
 def _member(**overrides):
@@ -34,7 +35,7 @@ def _member(**overrides):
 def test_member_out_includes_engagement_score_matching_score_endpoint():
     member = _member()
     out = _member_to_out(member)
-    assert out.engagement_score == _score(member).final_score
+    assert out.engagement_score == score_member(member).final_score
     assert out.certifications == ["Cert A", "Cert B"]
 
 

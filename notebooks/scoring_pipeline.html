@@ -7802,7 +7802,7 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="Engagement-Score-Pipeline">Engagement Score Pipeline<a class="anchor-link" href="#Engagement-Score-Pipeline">¶</a></h1><p>Computes an engagement score (0–10) for every IEEE ESSTHS member, from the
+<h1 id="Engagement-Score-Pipeline">Engagement Score Pipeline<a class="anchor-link" href="#Engagement-Score-Pipeline">¶</a></h1><p>Computes an engagement score (floored at 0, no upper cap) for every IEEE ESSTHS member, from the
 cleaned dataset produced by the data-cleaning notebook.</p>
 <p><strong>Input:</strong> <code>data/members_cleaned.csv</code> — 11-field member schema
 <strong>Output:</strong> <code>data/members_scored.csv</code> — same rows, plus per-criterion
@@ -8014,7 +8014,6 @@ reasons.</p>
 <span class="n">INACTIVITY_THRESHOLD_DAYS</span> <span class="o">=</span> <span class="mi">90</span>
 <span class="n">SEMESTER_LENGTH_DAYS</span> <span class="o">=</span> <span class="mi">182</span>
 <span class="n">SCORE_FLOOR</span> <span class="o">=</span> <span class="mf">0.0</span>
-<span class="n">SCORE_CEILING</span> <span class="o">=</span> <span class="mf">10.0</span>
 </pre></div>
 </div>
 </div>
@@ -8028,11 +8027,12 @@ reasons.</p>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="Compute-the-score">Compute the score<a class="anchor-link" href="#Compute-the-score">¶</a></h3><p>Each criterion becomes its own column, and the six are summed into
-<code>raw_score</code>, which is then bounded to give <code>engagement_score</code>.</p>
+<code>raw_score</code>, which is then floored at 0 to give <code>engagement_score</code>. There is
+no upper cap: the Sprint 2 audit removed the old 10-point ceiling, because a
+member at 26.0 is a very different member from one at 10.0, and capping
+collapses information the dashboard wants.</p>
 <p>Both columns are kept deliberately. <code>engagement_score</code> is the answer;
-<code>raw_score</code> shows how far past the cap a member landed. Someone at 10.0
-from a raw 26.0 is a very different member from someone at exactly 10.0,
-and collapsing them loses information the dashboard may want.</p>
+<code>raw_score</code> differs from it only when penalties push the total below 0.</p>
 <p>The per-criterion columns are kept for the same reason: when a score looks
 wrong, the breakdown says which term is responsible without re-running
 anything.</p>
@@ -8070,9 +8070,7 @@ anything.</p>
         <span class="s2">"travel_grant_points"</span><span class="p">,</span> <span class="s2">"seniority_points"</span><span class="p">,</span> <span class="s2">"inactivity_penalty"</span><span class="p">,</span>
     <span class="p">]</span>
     <span class="n">result</span><span class="p">[</span><span class="s2">"raw_score"</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="n">points_cols</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">result</span><span class="p">[</span><span class="s2">"engagement_score"</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"raw_score"</span><span class="p">]</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
-        <span class="n">lower</span><span class="o">=</span><span class="n">SCORE_FLOOR</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="n">SCORE_CEILING</span>
-    <span class="p">)</span>
+    <span class="n">result</span><span class="p">[</span><span class="s2">"engagement_score"</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"raw_score"</span><span class="p">]</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="n">SCORE_FLOOR</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">result</span>
 </pre></div>
@@ -8123,35 +8121,35 @@ resulting columns.</p>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>             name  events_points  committee_points  certification_points  travel_grant_points  seniority_points  inactivity_penalty  raw_score  engagement_score
-     Nour Bel Haj            0.0               4.0                   3.0                  3.0               1.5                 0.0       11.5              10.0
-      Anis Gharbi            8.0               0.0                   1.5                  2.0               2.5                -1.0       13.0              10.0
+     Nour Bel Haj            0.0               4.0                   3.0                  3.0               1.5                 0.0       11.5              11.5
+      Anis Gharbi            8.0               0.0                   1.5                  2.0               2.5                -1.0       13.0              13.0
      Aymen Bouzid            3.0               0.0                   3.0                  3.0               1.5                -1.0        9.5               9.5
-     Firas Jebali            8.0               4.0                   3.0                  0.0               2.0                -1.0       16.0              10.0
+     Firas Jebali            8.0               4.0                   3.0                  0.0               2.0                -1.0       16.0              16.0
   Firas Ferchichi            3.0               0.0                   3.0                  3.0               2.0                -1.0       10.0              10.0
-  Salma Ferchichi           12.0               4.0                   1.5                  3.0               1.5                -1.0       21.0              10.0
+  Salma Ferchichi           12.0               4.0                   1.5                  3.0               1.5                -1.0       21.0              21.0
   Mariem Chaabane            1.0               2.0                   0.0                  1.0               0.5                -1.0        3.5               3.5
-     Sami Mabrouk            5.0               4.0                   3.0                  0.0               3.0                 0.0       15.0              10.0
-  Amira Ben Salah            6.0               2.0                   3.0                  1.0               0.5                -1.0       11.5              10.0
-     Emna Bel Haj            9.0               0.0                   3.0                  1.0               2.0                -1.0       14.0              10.0
-   Salma Trabelsi           12.0               2.0                   3.0                  2.0               1.5                -1.0       19.5              10.0
+     Sami Mabrouk            5.0               4.0                   3.0                  0.0               3.0                 0.0       15.0              15.0
+  Amira Ben Salah            6.0               2.0                   3.0                  1.0               0.5                -1.0       11.5              11.5
+     Emna Bel Haj            9.0               0.0                   3.0                  1.0               2.0                -1.0       14.0              14.0
+   Salma Trabelsi           12.0               2.0                   3.0                  2.0               1.5                -1.0       19.5              19.5
     Hiba Trabelsi            0.0               0.0                   0.0                  1.0               1.5                 0.0        2.5               2.5
-  Mohamed Mabrouk           12.0               0.0                   3.0                  2.0               0.0                 0.0       17.0              10.0
+  Mohamed Mabrouk           12.0               0.0                   3.0                  2.0               0.0                 0.0       17.0              17.0
      Ahmed Bouzid            1.0               2.0                   0.0                  3.0               2.0                -1.0        7.0               7.0
-   Amira Trabelsi           11.0               2.0                   1.5                  0.0               1.5                -1.0       15.0              10.0
+   Amira Trabelsi           11.0               2.0                   1.5                  0.0               1.5                -1.0       15.0              15.0
    Yasmine Jebali            7.0               0.0                   0.0                  3.0               0.5                -1.0        9.5               9.5
       Anis Jebali            0.0               4.0                   3.0                  1.0               2.5                -1.0        9.5               9.5
-  Sarra Ben Salah            7.0               0.0                   1.5                  3.0               2.5                -1.0       13.0              10.0
+  Sarra Ben Salah            7.0               0.0                   1.5                  3.0               2.5                -1.0       13.0              13.0
        Sami Ayari            5.0               0.0                   1.5                  2.0               0.0                 0.0        8.5               8.5
-    Salma Hammami            8.0               0.0                   0.0                  1.0               2.5                -1.0       10.5              10.0
-  Youssef Hammami            7.0               0.0                   3.0                  1.0               0.5                -1.0       10.5              10.0
-      Salma Riahi           12.0               0.0                   0.0                  0.0               2.5                 0.0       14.5              10.0
-  Amira Ferchichi            6.0               0.0                   3.0                  3.0               1.0                 0.0       13.0              10.0
-   Mohamed Bouzid            3.0               4.0                   3.0                  3.0               3.0                -1.0       15.0              10.0
+    Salma Hammami            8.0               0.0                   0.0                  1.0               2.5                -1.0       10.5              10.5
+  Youssef Hammami            7.0               0.0                   3.0                  1.0               0.5                -1.0       10.5              10.5
+      Salma Riahi           12.0               0.0                   0.0                  0.0               2.5                 0.0       14.5              14.5
+  Amira Ferchichi            6.0               0.0                   3.0                  3.0               1.0                 0.0       13.0              13.0
+   Mohamed Bouzid            3.0               4.0                   3.0                  3.0               3.0                -1.0       15.0              15.0
      Sarra Bouzid            3.0               2.0                   0.0                  1.0               0.0                 0.0        6.0               6.0
   Bilel Ferchichi            4.0               0.0                   3.0                  1.0               0.5                -1.0        7.5               7.5
-      Hiba Jebali           14.0               2.0                   0.0                  3.0               0.0                 0.0       19.0              10.0
+      Hiba Jebali           14.0               2.0                   0.0                  3.0               0.0                 0.0       19.0              19.0
        Anis Ayari            5.0               0.0                   0.0                  1.0               3.0                -1.0        8.0               8.0
-  Mariem Trabelsi           10.0               4.0                   3.0                  1.0               1.5                -1.0       18.5              10.0
+  Mariem Trabelsi           10.0               4.0                   3.0                  1.0               1.5                -1.0       18.5              18.5
   Yasmine Khelifi            7.0               0.0                   0.0                  1.0               3.0                -1.0       10.0              10.0
       Sarra Ayari            0.0               0.0                   1.5                  2.0               0.0                 0.0        3.5               3.5
      Rania Bouzid            2.0               0.0                   1.5                  3.0               1.5                -1.0        7.0               7.0
@@ -8159,25 +8157,25 @@ resulting columns.</p>
        Sami Sassi            4.0               2.0                   3.0                  1.0               0.0                -1.0        9.0               9.0
      Hiba Hammami            5.0               0.0                   3.0                  0.0               0.5                -1.0        7.5               7.5
 Youssef Ben Salah            1.0               2.0                   1.5                  1.0               0.5                -1.0        5.0               5.0
-    Firas Mabrouk            2.0               4.0                   3.0                  1.0               3.0                -1.0       12.0              10.0
-  Ahmed Ben Salah            8.0               2.0                   1.5                  3.0               3.0                -1.0       16.5              10.0
-      Hiba Gharbi           14.0               2.0                   3.0                  1.0               2.0                -1.0       21.0              10.0
-      Emna Gharbi            6.0               4.0                   3.0                  1.0               2.0                -1.0       15.0              10.0
-      Nour Jebali           12.0               2.0                   0.0                  2.0               1.0                 0.0       17.0              10.0
-    Mohamed Sassi           11.0               0.0                   3.0                  3.0               1.5                -1.0       17.5              10.0
-    Bilel Mabrouk           10.0               4.0                   0.0                  0.0               3.5                -1.0       16.5              10.0
-     Emna Khelifi           13.0               0.0                   0.0                  0.0               2.5                -1.0       14.5              10.0
-     Karim Karray            9.0               2.0                   1.5                  3.0               2.0                -1.0       16.5              10.0
+    Firas Mabrouk            2.0               4.0                   3.0                  1.0               3.0                -1.0       12.0              12.0
+  Ahmed Ben Salah            8.0               2.0                   1.5                  3.0               3.0                -1.0       16.5              16.5
+      Hiba Gharbi           14.0               2.0                   3.0                  1.0               2.0                -1.0       21.0              21.0
+      Emna Gharbi            6.0               4.0                   3.0                  1.0               2.0                -1.0       15.0              15.0
+      Nour Jebali           12.0               2.0                   0.0                  2.0               1.0                 0.0       17.0              17.0
+    Mohamed Sassi           11.0               0.0                   3.0                  3.0               1.5                -1.0       17.5              17.5
+    Bilel Mabrouk           10.0               4.0                   0.0                  0.0               3.5                -1.0       16.5              16.5
+     Emna Khelifi           13.0               0.0                   0.0                  0.0               2.5                -1.0       14.5              14.5
+     Karim Karray            9.0               2.0                   1.5                  3.0               2.0                -1.0       16.5              16.5
 
 --- engagement_score summary ---
 count    45.000000
-mean      8.888889
-std       2.005359
+mean     12.088889
+std       4.840981
 min       2.500000
 25%       8.500000
-50%      10.000000
-75%      10.000000
-max      10.000000
+50%      12.000000
+75%      16.000000
+max      21.000000
 Name: engagement_score, dtype: float64
 </pre>
 </div>
@@ -8220,7 +8218,7 @@ out. Not a substitute for the formal "Validate scoring logic" ticket.</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Inactive    :"</span><span class="p">,</span> <span class="n">inactive_member</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"-&gt; score"</span><span class="p">,</span> <span class="n">inactive_member</span><span class="p">[</span><span class="s2">"engagement_score"</span><span class="p">],</span>
       <span class="s2">"(inactivity_penalty ="</span><span class="p">,</span> <span class="n">inactive_member</span><span class="p">[</span><span class="s2">"inactivity_penalty"</span><span class="p">],</span> <span class="s2">")"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Power member:"</span><span class="p">,</span> <span class="n">power_member</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"-&gt; raw"</span><span class="p">,</span> <span class="n">power_member</span><span class="p">[</span><span class="s2">"raw_score"</span><span class="p">],</span>
-      <span class="s2">"-&gt; capped"</span><span class="p">,</span> <span class="n">power_member</span><span class="p">[</span><span class="s2">"engagement_score"</span><span class="p">])</span>
+      <span class="s2">"-&gt; score"</span><span class="p">,</span> <span class="n">power_member</span><span class="p">[</span><span class="s2">"engagement_score"</span><span class="p">])</span>
 </pre></div>
 </div>
 </div>
@@ -8235,7 +8233,7 @@ out. Not a substitute for the formal "Validate scoring logic" ticket.</p>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>New member  : Sarra Bouzid -&gt; score 6.0
 Inactive    : Mariem Chaabane -&gt; score 3.5 (inactivity_penalty = -1.0 )
-Power member: Salma Ferchichi -&gt; raw 21.0 -&gt; capped 10.0
+Power member: Salma Ferchichi -&gt; raw 21.0 -&gt; score 21.0
 </pre>
 </div>
 </div>
@@ -8321,7 +8319,7 @@ table, not from the function.</p>
     <span class="nb">dict</span><span class="p">(</span><span class="n">case_id</span><span class="o">=</span><span class="s2">"highly-active"</span><span class="p">,</span>
          <span class="n">events</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
          <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">1274</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-         <span class="n">expected_raw</span><span class="o">=</span><span class="mf">26.0</span><span class="p">,</span> <span class="n">expected_score</span><span class="o">=</span><span class="mf">10.0</span><span class="p">),</span>
+         <span class="n">expected_raw</span><span class="o">=</span><span class="mf">26.0</span><span class="p">,</span> <span class="n">expected_score</span><span class="o">=</span><span class="mf">26.0</span><span class="p">),</span>
     <span class="nb">dict</span><span class="p">(</span><span class="n">case_id</span><span class="o">=</span><span class="s2">"inactivity-boundary-90"</span><span class="p">,</span>
          <span class="n">events</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
          <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span>
@@ -8338,10 +8336,11 @@ table, not from the function.</p>
          <span class="n">events</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
          <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">182</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
          <span class="n">expected_raw</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">expected_score</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">case_id</span><span class="o">=</span><span class="s2">"cap-exactly-10"</span><span class="p">,</span>
-         <span class="n">events</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-         <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-         <span class="n">expected_raw</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">expected_score</span><span class="o">=</span><span class="mf">10.0</span><span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span><span class="n">case_id</span><span class="o">=</span><span class="s2">"no-ceiling"</span><span class="p">,</span>
+         <span class="n">events</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+         <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">3640</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+         <span class="c1"># 20 + 10 + 7.5 + 5 + (3640//182)*0.5=10.0 = 52.5</span>
+         <span class="n">expected_raw</span><span class="o">=</span><span class="mf">52.5</span><span class="p">,</span> <span class="n">expected_score</span><span class="o">=</span><span class="mf">52.5</span><span class="p">),</span>
     <span class="nb">dict</span><span class="p">(</span><span class="n">case_id</span><span class="o">=</span><span class="s2">"floor-negative-raw"</span><span class="p">,</span>
          <span class="n">events</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">committees</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">certs</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">grants</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
          <span class="n">join_days_ago</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">inactive_days</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
@@ -8434,12 +8433,12 @@ value. Reports every case, so one failure doesn't hide the others.</p>
 ----------------------------------------------------------------------
 new-member                     0.0     0.0     0.0     0.0  pass
 inactive-member                0.0     0.0     0.0     0.0  pass
-highly-active                 26.0    26.0    10.0    10.0  pass
+highly-active                 26.0    26.0    26.0    26.0  pass
 inactivity-boundary-90         2.0     2.0     2.0     2.0  pass
 inactivity-boundary-91         1.0     1.0     1.0     1.0  pass
 semester-boundary-181          0.0     0.0     0.0     0.0  pass
 semester-boundary-182          0.5     0.5     0.5     0.5  pass
-cap-exactly-10                10.0    10.0    10.0    10.0  pass
+no-ceiling                    52.5    52.5    52.5    52.5  pass
 floor-negative-raw            -1.0    -1.0     0.0     0.0  pass
 ----------------------------------------------------------------------
 All 9 cases passed.
@@ -8456,8 +8455,8 @@ All 9 cases passed.
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Output-and-downstream-use">Output and downstream use<a class="anchor-link" href="#Output-and-downstream-use">¶</a></h2><p>This notebook writes <code>data/members_scored.csv</code>: every input row, plus the
-six per-criterion point columns, <code>raw_score</code> (uncapped), and
-<code>engagement_score</code> (bounded 0–10).</p>
+six per-criterion point columns, <code>raw_score</code> (unfloored), and
+<code>engagement_score</code> (floored at 0, uncapped).</p>
 <p>Consumed by:</p>
 <ul>
 <li><strong>Validation cells below</strong> — test cases confirming the formula against

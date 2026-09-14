@@ -72,3 +72,16 @@ def compute_engagement_score(
         raw_total=raw_total,
         final_score=final_score,
     )
+
+
+def score_member(member, reference_date: datetime.date | None = None) -> ScoreResult:
+    """Score a Member row (or anything exposing the same attributes)."""
+    return compute_engagement_score(
+        events_attended=member.events_attended,
+        committee_roles=member.committee_roles,
+        certifications=member.certifications,
+        travel_grant_applications=member.travel_grant_applications,
+        join_date=member.join_date,
+        last_activity_date=member.last_activity_date,
+        reference_date=reference_date,
+    )

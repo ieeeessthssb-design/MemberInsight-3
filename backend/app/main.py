@@ -1,6 +1,3 @@
-from app.routers import members, stats, auth
-from app.database import engine, Base
-from app.seed import seed_members
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -8,9 +5,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.routers import members, stats, auth, reports
+from app.database import engine, Base, get_db
+from app.seed import seed_members
 
-# App instance 
+# App instance
 app = FastAPI(
     title="MemberInsight API",
     description="Analytics dashboard API for IEEE ESSTHS member data.",
@@ -26,6 +25,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# `members` is provisioned by db/init/01_schema.sql; create_all() adds `users`
+# (for auth) if it's missing and is a no-op otherwise. seed_members() then
+# loads the scored CSV into `members` — also a no-op once the table has rows.
 Base.metadata.create_all(bind=engine)
 seed_members()
 
@@ -48,7 +50,8 @@ def health_check_db(db: Session = Depends(get_db)):
     except OperationalError:
         return JSONResponse(status_code=503, content={"status": "error"})
 
-# Include routers for members and stats
+# Include routers
 app.include_router(members.router)
 app.include_router(stats.router)
 app.include_router(auth.router)
+app.include_router(reports.router)

@@ -16,12 +16,14 @@
 
 **The project is not deliverable as it stands.** Someone who clones `main` and follows the README cannot get the backend running. The graded reproducibility criterion (20%) currently fails.
 
-| Severity | Phases 0–1 | Phases 3–4 |
-|---|---|---|
-| Blocker | 5 (all fixed in the working tree) | 2 |
-| Major | 7 | 6 |
-| Minor | 4 | 5 |
-| Observation | 6 | 9 |
+| Severity | Phases 0–1 | Phases 3–4 | Phases 5–6 |
+|---|---|---|---|
+| Blocker | 5 (all fixed) | 2 (both fixed) | 0 |
+| Major | 7 | 6 | 3 |
+| Minor | 4 | 5 | 3 |
+| Observation | 6 | 9 | 3 |
+
+> **Update (2026-09-15):** the two Phase 3–4 access-control Blockers (F-B6 database exposure, F-B7 open signup) are now **fixed and pushed** to `origin/main`. Since then the repo also gained a **PDF-reports** feature (a CDC bonus) via merges from `sprint4`; Phases 5–6 below cover it. No new Blockers in Phases 5–6, but the reports feature is not wired to real data (F-M14) and the score now exceeds the CDC's stated 0–10 scale (F-M15).
 
 **Shortest path to a deliverable state.** Each step unblocks the next.
 
@@ -442,6 +444,77 @@ The board was read on 2026-09-14 (Tasks database, 47 rows). Only tickets whose s
 
 ---
 
+<a id="phase-56-findings"></a>
+## 3c. Findings — Phases 5 (analytical integrity) and 6 (consistency & duplication)
+
+**How these were tested.** Read against the CDC (`IEEE_ESSTHS_CDC_v3_Final.docx.pdf`, the MemberInsight section §3–§7) and the current `main` (HEAD `c465337`). The engagement-score determinism was already established in Phase 1 (byte-identical CSV regeneration). No code for clustering, attrition, or the collaboration graph exists on any branch (searched `sklearn`, `KMeans`, `networkx`, `attrition`, `cluster`), so the Phase-5 checks for target leakage, accuracy-vs-baseline, and cluster/graph over-interpretation are **not applicable** — there is no model to mislead anyone. The one analytical feature that did land is the PDF report (`backend/app/reports.py`).
+
+**CDC facts used below.** §3.2: "Score d'engagement : Score **0–10** calculé automatiquement selon le barème". §3.3 filter example: "membres 2e année CS avec **score > 7/10**". §4 barème: event +1, committee +2, certification +1.5, travel-grant +1, seniority +0.5/semester, inactivity >3 months −1. The barème matches the implementation exactly (Phase 1 mutation tests). The CDC does **not** define engagement *bands/levels* or a semester length in days.
+
+### Major
+
+#### F-M14 — The PDF reports are generated from one hardcoded fake member, not the database
+
+| Field | Content |
+|---|---|
+| Severity | **Major.** A delivered-looking feature (a CDC bonus) produces fictional numbers unrelated to any real data, and cannot be shown with real branch data as-is. |
+| Phase | 5 (also 0/2) |
+| Concept | A report is only meaningful if it summarises the actual data. Here the report generator is fed a stand-in dataset baked into the source, with a note to wire the real one in "later" — which has not happened. |
+| Observed | `backend/app/routers/reports.py` `_get_members()` returns `MOCK_MEMBERS` from `backend/app/mock_members.py` with a `TODO: replace with the real member data source`. `MOCK_MEMBERS` contains **one** member (`"a1b2c3d4-0001"`, "Yassine Trabelsi"). Every `/reports/monthly`, `/reports/post-event`, `/reports/travel-grant` PDF is therefore built from that single fake record — the totals, "members by year/specialty", engagement-level distribution and top-skills tables are all fictional. |
+| Expected | Reports summarise the seeded 50 members from the database, like every other endpoint. Basis: CDC §3.1/§7 (reports over branch data). |
+| Reproduction | `GET /reports/monthly?year=2026&month=6` with an officer token → a PDF whose "Total members: 1". |
+| Evidence | **Verified by execution** (read the code; `MOCK_MEMBERS` has length 1) — the endpoints were not rendered to PDF in a viewer, but the data source is unconditional. |
+| Impact | The reports deliverable is a shell. Wiring it to the DB is **not** a small change because the mock schema differs from the DB's (F-M15 schema note, and the Schema section): the report needs per-event and per-grant *records*, which the DB does not store. |
+| Recommendation | Feed the reports from the same query `/members` uses, and resolve the schema gap (Schema section) before the post-event and travel-grant reports can work on real data. |
+
+#### F-M15 — The engagement score exceeds the CDC's 0–10 scale, and the band labels say "(7–10)" while scores reach 21.5
+
+| Field | Content |
+|---|---|
+| Severity | **Major.** A graded deliverable (the score, and every view/label built on it) disagrees with the CDC's stated range, and the labels actively misdescribe the data. |
+| Phase | 5 / 2 / 6 |
+| Concept | The CDC specifies the engagement score as a 0–10 number. A prior team decision removed the upper cap (keeping only the floor at 0), so raw sums pass straight through. The band labels ("Low (0–3.9)", "Medium (4–6.9)", "High (7–10)") still describe a 0–10 scale. |
+| Observed | `backend/app/scoring.py`: `final_score = max(SCORE_FLOOR, raw_total)` — floor only, no ceiling; tests assert "no upper ceiling". In the seeded data, scores run up to **21.5** (Phase 1). The band definitions in `backend/app/engagement_bands.py` and `frontend/src/memberSearch.js` both label the top band "High (7–10)", so a member scoring 21.5 is shown as "High (7–10)". |
+| Expected | Either the score is bounded to 0–10 as the CDC says, or the team documents and justifies an uncapped score and **relabels** the bands (e.g. "High (7+)"). The CDC is explicit ("Score 0–10"); this is a documented-vs-implemented conflict, so it is a decision (see §8), not a silent choice. |
+| Reproduction | `GET /members` → `max(engagement_score)` = 21.5; the UI/report band for that member reads "High (7–10)". |
+| Evidence | **Verified by execution** (score range) and code read (floor-only, band labels). |
+| Impact | The headline number the whole project is built around does not match its own spec, and the labels imply a ceiling that does not exist. Anyone reading "High (7–10)" will misjudge the distribution. |
+| Recommendation | Take the §8 decision (cap vs. uncapped-and-relabel). Whichever is chosen, make the bands' top label honest and apply it in both code copies (F-M16). |
+
+#### F-M16 — Three engagement-scoring implementations, and the frontend copy has drifted
+
+| Field | Content |
+|---|---|
+| Severity | **Major.** The same business rule is coded three times with nothing keeping them in step; one copy already disagrees. This is the duplication defect the plan calls out. |
+| Phase | 6 |
+| Concept | A business rule (how the score is computed, and the band cut-offs) should have one authoritative definition. Here it is written in Python (backend), again in the notebook, and a third time in JavaScript — and the band cut-offs are written a fourth and fifth time. When they drift, two parts of the system disagree about the same member. |
+| Observed | Scoring exists in `backend/app/scoring.py`, `notebooks/scoring_pipeline.ipynb`, and `frontend/src/utils/engagementScore.js`. The **frontend copy has drifted**: it still caps the score at 10 (`Math.min(10, …)`), uses **month-based** inactivity (`inactiveMonths > 3`) instead of the 90-day threshold, rounds differently, and reads camelCase fields (`eventsAttended`, `joinDate`). It appears to be dead code (not imported by any live view), which is why the drift went unnoticed. Band cut-offs (0/4/7) are duplicated between `backend/app/engagement_bands.py` and `frontend/src/memberSearch.js`; they currently agree, but nothing enforces it. |
+| Expected | One source of truth per rule. The backend is the natural authority (the frontend already gets scores from the API). Delete or regenerate the dead JS scorer; derive the frontend bands from a single shared definition, or at least a test that fails when they diverge. |
+| Evidence | **Verified by code read.** The backend/notebook agreement is enforced by an existing test (Phase 1); the JS copy is covered by nothing. |
+| Impact | If anyone revives `engagementScore.js`, the UI would show capped, month-based scores that contradict the API. |
+| Recommendation | Remove `frontend/src/utils/engagementScore.js` (and `dateUtils`/`aggregations` if only it uses them), and make the band cut-offs a single shared constant checked by a test. |
+
+### Minor
+
+| ID | Title | Evidence | Recommendation |
+|---|---|---|---|
+| F-m10 | "Active/inactive" is measured against three different reference points: the score's inactivity penalty and `/stats/overview` both use `REFERENCE_DATE − 90 days` (aligned during the F-B5 fix), but the monthly PDF (`reports.py`, `INACTIVITY_WINDOW_DAYS`) uses `month-end − 90`. For the current month these disagree, so a report and the dashboard can call the same member active/inactive differently. | Verified (code read) | Document that the report is "as of month end" and the dashboard "as of the reference date", or share one rule |
+| F-m11 | The DB stores `engagement_score`, `raw_score`, `cert_count`, `is_inactive`, `days_in_branch`, `semesters_in_branch` (from the seed CSV), but the API recomputes the score on every request and ignores the stored column. Two sources of truth for the same number — they already diverged before the F-B5 fix (20/50). | Verified (Phase 1 divergence; code read) | Either serve the stored value or drop the stored columns; don't keep both |
+| F-m12 | Engagement bands classify `score >= 7` as "High" (inclusive), while the CDC's filter example is `score > 7/10` (strict). A member scoring exactly 7 is "High"/kept where the CDC example would exclude them. Small, but it is the exact inclusive-vs-strict point flagged in the plan and it was never resolved. | Verified (`engagement_bands.py`/`memberSearch.js` vs CDC §3.3) | Decide inclusive vs strict at the boundary and match the CDC, or note the band scheme is separate from the filter example |
+
+### Observations
+
+| ID | Observation | Route to |
+|---|---|---|
+| O-16 | Member identity is an **integer** `member_id` in the DB, models, API and scored CSV, but a **string UUID** (`"a1b2c3d4-0001"`) in `backend/app/mock_members.py` and the frontend `mockMembers.js`. The report code and old UI assume the string form. | Schema section |
+| O-17 | `events_attended` and `travel_grant_applications` are **integer counts** in the DB but **lists of records** (with names/dates) in `mock_members.py`; `certifications` is `;`-separated text in the DB but a list in the mock data and in the API's `MemberOut`. The representation of the same entity differs across layers. | Schema section |
+| O-18 | Field naming is inconsistent: snake_case (`join_date`, `last_activity_date`) in the backend/API/DB vs camelCase (`joinDate`, `lastActivityDate`, `eventsAttended`) in the dead frontend `engagementScore.js`/`aggregations.js`. | Phase 6 / cleanup |
+
+**Analytical integrity — verified working (Phase 5).**
+- The engagement score is **deterministic and reproducible**: with the fixed reference date, the notebook regenerates the scored CSV byte-for-byte and the API matches it for all 50 members (Phase 1, re-confirmed after the F-B5 fix).
+- **No over-claimed analysis.** There is no ML model, no accuracy figure, and no cluster/graph result presented, so there is nothing claiming more certainty than it has. The aggregate stats (`by-year`, `by-specialty`, `skills`, `monthly-trend`) are plain counts with percentages; the percentages are computed against the correct totals.
+- The monthly-trend chart already **surfaces** gaps: `MemberTrendSection` warns when months are missing so the x-axis is not silently compressed (Phase 0 note).
+
 ## 4. Verified working
 
 - **Dependency install:** `pip install -r requirements.txt` succeeds on a fresh venv (Python 3.12.3). `npm ci` succeeds from the committed lockfile with 0 reported vulnerabilities. `vite build` succeeds.
@@ -473,11 +546,45 @@ The board was read on 2026-09-14 (Tasks database, 47 rows). Only tickets whose s
 | **Whether the live signing key equals the committed one (F-M8)** | The forge-against-the-team-stack test was blocked by the sandbox. The team must compare their `.env` `SECRET_KEY` to the value in commit `78da89a` themselves; if equal, rotate immediately and treat all issued tokens as forgeable. |
 | **Whether the exposed database (F-B6) is reachable from beyond the host** | Confirmed only from the host's own LAN interface. Reach from another machine on the network was not tested; it depends on the host firewall and network. |
 
-## 6. Invented constants register — *partial, completed in Phase 6*
+## 6. Invented constants register
 
-Found so far: `INACTIVITY_THRESHOLD_DAYS = 90` (backend, notebook 01, scoring notebook). `SEMESTER_LENGTH_DAYS = 182` (backend, both notebooks). Reference dates `2026-08-04` and `2026-07-22`, plus `today()` in the backend. Engagement bands 0 / 4 / 7 (`frontend/src/memberSearch.js`, self-described as "a new design decision"). Score ceiling 10 (dead frontend code only). `ACCESS_TOKEN_EXPIRE_MINUTES = 60`. Login lockout 5 attempts per 15 minutes.
+For supervisor sign-off — every threshold, band, window or weight chosen by a developer rather than specified in a project document, as of `main` @ `c465337`.
 
-## 7. Schema section — *pending (Section 6 of the plan)*
+| Constant | Value | Defined in | # places | Depends on it | Document authority? |
+|---|---|---|---|---|---|
+| Inactivity window | 90 days | `backend/app/scoring.py`, `backend/app/reports.py` (`INACTIVITY_WINDOW_DAYS`), `notebooks/01_load_and_clean.ipynb`, `notebooks/scoring_pipeline.ipynb` | 4 (2 names) | Inactivity penalty, `/stats/overview` active count, monthly PDF active count | **Yes** — CDC barème: "Inactivité > 3 mois". 90 days ≈ 3 months, close enough not to flag as a discrepancy on its own; see F-m10 for the *reference point* each copy measures from. |
+| Seniority period | 182 days ("a semester") | `backend/app/scoring.py`, both notebooks | 3 | Seniority points | No. The CDC says "+0.5/semestre" but never defines a semester's length in days; 182 (~26 weeks) is a developer choice, never wrong per se but unstated. |
+| Reference date | `2026-07-22` (`DEFAULT_REFERENCE_DATE`, overridable via env) | `backend/app/scoring.py`, imported by both notebooks (fixed in F-B5) | 1 (now shared) | Every score, `/stats/overview`, the two notebooks | No. Chosen to match the synthetic dataset's generation date — a reasonable but undocumented pick. The frontend recommendations (F-M12) do **not** use it yet. |
+| Engagement score ceiling | none (floor-only, `SCORE_FLOOR = 0.0`) | `backend/app/scoring.py`, both notebooks | 2 | Every displayed/exported score | **Contradicts** the CDC ("Score 0–10", §3.2) — see F-M15 and the decision in §8. |
+| Engagement bands | 0 / 4 / 7 ("Low/Medium/High") | `backend/app/engagement_bands.py`, `frontend/src/memberSearch.js` (duplicated, F-M16) | 2 | Search filter, CSV export level column, PDF report level table | No project document defines bands; self-described in the frontend comment as "a new design decision". Top label "(7–10)" is stale against the uncapped score (F-M15). |
+| Filter threshold example | `score > 7` (strict) | CDC §3.3 only — not implemented as a fixed UI control | — | — | Yes (CDC), but it is only an *example* filter value, not a band boundary; conflated with the "High" band cut-off (`>= 7`) in F-m12. |
+| JWT lifetime | `ACCESS_TOKEN_EXPIRE_MINUTES = 60` | `backend/app/security.py` | 1 | Session length; also the outer bound on how long F-M9/F-M10's unrevoked-token risk lasts | No document specifies it; reasonable default. |
+| Login lockout | 5 attempts / 15 minutes, keyed by email | `backend/app/routers/auth.py` | 1 | Brute-force throttling (and F-M11's lock-out-a-victim risk) | No document specifies it. |
+| Password length bounds | 8–72 characters | `backend/app/schemas.py` | 1 | Signup validation (interacts with F-m5, bcrypt's 72-**byte** truncation) | No; 72 is bcrypt's own limit, correctly identified in a code comment, but enforced in characters not bytes. |
+| PDF report inactivity window | 90 days from **month-end**, not the shared reference date | `backend/app/reports.py` `INACTIVITY_WINDOW_DAYS` | (counted above) | Monthly report's "active members" figure | No; same 90-day value as the score, but a different anchor date — this is the F-m10 duplication, not a new number. |
+
+Not applicable / does not exist in the codebase: attrition horizon, cluster count, project-group weight, graph pruning threshold — no clustering, attrition, or collaboration-graph code exists on any branch (confirmed by search across all local and remote branches).
+
+## 7. Schema section
+
+The CDC (§3, all MemberInsight clauses) and the implemented DB schema (`db/init/01_schema.sql` / `backend/app/models.py`) are consistent with each other for the MVP. The gap is between that schema and **two features that were added without updating it**: the PDF reports (this review's Phase 5 finding, F-M14) and — per the review plan's own consolidated prior findings — the bonus attrition and collaboration-graph work, which does not exist in this codebase yet but is recorded here because the plan asks for one schema section covering all of it.
+
+**Why this is one problem, not several.** Every one of these features needs the same thing the current schema doesn't provide: activity that is dated and individually identifiable, and events/grants that exist as their own entities rather than as a count on the member row. A per-member `events_attended INTEGER` cannot say *which* event, *when*, or *who else* was there — which is exactly what a report, an attrition model, or a collaboration graph each need, just used differently.
+
+| What's needed | What the schema provides | Consequence |
+|---|---|---|
+| **PDF reports** (built, F-M14) | `events_attended`, `travel_grant_applications` as **integer counts**; `certifications` as `;`-text | The report code (`build_participation_report_pdf`, "who attended event X") needs a list of named, dated events per member — the DB has none, so the report runs on a hardcoded mock instead. |
+| **Attrition prediction** (not built) | No dated activity history at all, only two summary dates (`join_date`, `last_activity_date`) | A per-member trend ("activity dropped over the last N months") cannot be computed; only a single last-touch date exists. |
+| **Collaboration graph** (not built) | Events are not entities — no `events` table, no membership join table | "Members who share an event" cannot be queried; there is nothing to join on. |
+| **Related open question** | — | Whether `events_attended`/`travel_grant_applications` should be *counts* (current) or *lists of records* (what `mock_members.py` already assumes) is unresolved and now has two live examples of each in the codebase (O-17). |
+
+**Options** (neutral — this is a programme-level decision, not this review's to make):
+
+1. **Extend this schema**: add `events`, `event_attendance` (member↔event, dated), and `grant_applications` tables; keep `members` as the summary row. Needed regardless of which bonus features are pursued.
+2. **Adopt the parallel project's model**, if it already solves this (reported to exist in the programme; not reviewed here).
+3. **Accept the limitation and document it**: ship the MVP + PDF reports on the current schema (wiring reports to real counts, not per-event lists), and explicitly scope out attrition/graph as schema-blocked rather than merely unbuilt.
+
+**Schema note — resolved by this review.** One item the earlier findings flagged as unresolved is now settled by evidence: the review plan's "identifier type… unresolved" note refers to `member_id` being an **integer** in the DB/API/CSV but a **string UUID** in `mock_members.py`/`mockMembers.js` (O-16). That is not two live identity schemes in production — it is the DB/API on one consistent integer scheme, and dead/mock-only code on a UUID scheme that was never wired to the database. It should still be cleaned up (pick one, in the schema options above), but it is not presently a contradiction a user can observe.
 
 ## 8. Decisions required
 
@@ -487,7 +594,10 @@ Found so far: `INACTIVITY_THRESHOLD_DAYS = 90` (backend, notebook 01, scoring no
 | Scoring reference date | One fixed date everywhere / "live" today() with dated reports | Fixed: stable, reproducible numbers, but "inactive" no longer means "inactive now". Live: numbers drift, and every figure in the report needs a date. |
 | Which UI rebuild survives | `main` (`223ac14`) / `ui-shadcn-rebuild` | Whichever loses must be redone or discarded. The backend and data fixes are needed either way. |
 | How officer identity is proven at signup (F-B7) | Email verification / one-time invite tokens / manual admin approval | Verification: needs an email sender (SMTP) — extra setup. Invite tokens or manual approval: no email infra, but an officer must hand out or approve each account. Doing nothing leaves the officer wall bypassable. |
-| Whether real member data is ever loaded before F-B6/F-B7 are fixed | Keep synthetic-only until fixed / load real data now | Real data now would be readable directly from the DB (F-B6) and behind claimable accounts (F-B7). Recommended: stay synthetic until both are closed. |
+| Whether real member data is ever loaded before F-B6/F-B7 are fixed | Keep synthetic-only until fixed / load real data now | *(Resolved — both fixed and verified 2026-09-15.)* |
+| Engagement score: cap at 10 (match CDC) or keep uncapped and relabel | Cap at 10, matching CDC §3.2 literally / keep uncapped, rename bands (e.g. "High (7+)") and document the deviation | Capping changes every score above 10 (several members) and may compress meaningful differences between high performers. Uncapped keeps more information but means the project's own headline "0–10 score" claim is false as shipped; whichever is chosen, fix the band labels (F-M15) to match. |
+| PDF reports: wire to real data now, or ship as a documented preview | Query the DB like other endpoints, accepting the count-only schema (no per-event report detail) / leave reading `MOCK_MEMBERS` and disclose it as a preview/demo of the format only | Wiring now is a schema-scoped fix (§7 option 3) achievable without new tables; disclosing as a preview is honest but weakens the bonus-feature claim at the soutenance. |
+| Schema extension for attrition/graph bonus features (§7) | Extend schema now / adopt the parallel project's model / accept the limitation and document it | Extending or adopting costs schema-migration and re-seeding time this late in the schedule; accepting the limitation costs the two bonus features outright, which the CDC already treats as optional. |
 
 ## 9. PFE report material (so far)
 
@@ -497,16 +607,20 @@ Found so far: `INACTIVITY_THRESHOLD_DAYS = 90` (backend, notebook 01, scoring no
 - **Authentication that authenticates nothing.** Signup trusts a committed email list (F-B7); authorization trusts the token's own claims without checking the user exists (F-M9); and the database sits open on the network beside it (F-B6). Together they make a good teaching example of "a login page is not access control".
 - **Defence that held.** SQL injection, XSS and path traversal were all probed and did not land — worth writing up as *why* (ORM/parameterisation, React escaping, no user-controlled paths), not just that the boxes are ticked.
 - **Mutation-testing the scoring tests.** A cheap, concrete way to show that the tests would catch real bugs.
+- **A feature that looks done and isn't.** The PDF reports pass a click-through demo (a PDF really downloads) while being wired to one hardcoded fake member — a clean example of "reachable and rendering" not being the same as "correct", worth contrasting with F-M1/F-M2 where the opposite happened (correct but unreachable).
+- **A number that contradicts its own spec.** The engagement score's CDC range (0–10) vs. the shipped range (up to 21.5), and how a stale band label ("High (7–10)") papered over the gap until someone looked at the data.
 
 ## 10. Recommended order of work
 
-1. **F-B1, F-B2, F-B4.** Nothing can be tested or demonstrated until a fresh clone starts. *(Done in the working tree.)*
+1. **F-B1, F-B2, F-B4.** Nothing can be tested or demonstrated until a fresh clone starts. *(Done.)*
 2. **F-B3, then decision §8.1.** Every number downstream depends on which dataset is authoritative. *(Done: 50-row.)*
 3. **F-B5.** Fix the reference date before re-running notebooks. *(Done.)*
-4. **F-B6, F-B7.** The two access-control blockers. Cheap to fix (bind the DB to loopback / drop the default password; add a signup verification step) and they gate whether real member data may be loaded at all. Do these before any demo with real data.
+4. **F-B6, F-B7.** The two access-control blockers. *(Done and verified 2026-09-15; pushed to `origin/main`.)*
 5. **F-M8.** Confirm the live signing key is not the committed one; rotate regardless; add a key-strength check.
 6. **F-M9, F-M10, F-M11.** Harden token verification (look up `sub`, require `exp`) and de-weaponise the login lockout. F-M4 (Phase 0) gives the test harness to lock these in with regression tests.
 7. **F-M3.** Re-run the notebooks once data and date are settled. *(Done.)*
-8. **F-M5.** Consolidate branches before any UI work, so fixes are not made twice.
-9. **F-M1, F-M2, F-M7, F-M12.** Make the MVP features reachable and put the frontend on the fixed reference date.
-10. **F-M13** and the Minors, then a rehearsal from a fresh clone on a second machine (F-M6), including opening the exported CSV in a real spreadsheet.
+8. **Decision §8 (score cap) and F-M15, F-M16.** Settle the score's range before touching anything downstream of it (bands, reports, PFE-report numbers) a second time.
+9. **F-M5.** Consolidate branches before any UI work, so fixes are not made twice.
+10. **F-M1, F-M2, F-M7, F-M12.** Make the MVP features reachable and put the frontend on the fixed reference date.
+11. **§7 schema decision, then F-M14.** Wiring the PDF reports to real data depends on which schema option is chosen.
+12. **F-M13**, the Minors (including F-m10/F-m11/F-m12 consistency cleanups), then a rehearsal from a fresh clone on a second machine (F-M6), including opening the exported CSV in a real spreadsheet.

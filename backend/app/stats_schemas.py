@@ -7,6 +7,8 @@ class StatsOverview(BaseModel):
     active_members: int
     inactive_members: int
     active_rate: float
+    # Mean of the live (uncapped) engagement scores; 0.0 when there are no members.
+    average_engagement_score: float
 
 class CategoryCount(BaseModel):
     # Reused for by-year, by-specialty and skills

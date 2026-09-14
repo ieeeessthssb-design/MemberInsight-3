@@ -6,7 +6,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..scoring import INACTIVITY_THRESHOLD_DAYS
+from ..scoring import INACTIVITY_THRESHOLD_DAYS, score_member
 from ..stats_schemas import StatsOverview, CategoryCount, MonthlyTrendPoint
 from ..models import Member
 from ..security import require_officer
@@ -63,11 +63,13 @@ def overview(db: Session = Depends(get_db)):
         .filter(Member.last_activity_date >= cutoff)
         .scalar() or 0
     )
+    scores = [score_member(m).final_score for m in db.query(Member).all()]
     return StatsOverview(
         total_members=total,
         active_members=active,
         inactive_members=total - active,
         active_rate=_pct(active, total),
+        average_engagement_score=round(sum(scores) / len(scores), 1) if scores else 0.0,
     )
 
 

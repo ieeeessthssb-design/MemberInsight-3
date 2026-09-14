@@ -16,12 +16,14 @@
 
 **The project is not deliverable as it stands.** Someone who clones `main` and follows the README cannot get the backend running. The graded reproducibility criterion (20%) currently fails.
 
-| Severity | Phases 0–1 | Phases 3–4 | Phases 5–6 |
-|---|---|---|---|
-| Blocker | 5 (all fixed) | 2 (both fixed) | 0 |
-| Major | 7 | 6 | 3 |
-| Minor | 4 | 5 | 3 |
-| Observation | 6 | 9 | 3 |
+| Severity | Phases 0–1 | Phases 3–4 | Phases 5–6 | Phases 2, 7–9 |
+|---|---|---|---|---|
+| Blocker | 5 (all fixed) | 2 (both fixed) | 0 | 0 |
+| Major | 7 | 6 | 3 | 2 |
+| Minor | 4 | 5 | 3 | 3 |
+| Observation | 6 | 9 | 3 | 3 |
+
+> **Update (2026-09-15, review complete):** all 9 review phases have now been run against `main` @ `c465337`/`39eda30`. No Blockers remain open — the last Blockers were F-B6/F-B7, fixed and verified. Phase 2 (functional correctness) surfaced one real, previously-unflagged defect: a member with **no recorded activity at all** gets **no** inactivity penalty, the opposite of the CDC's "sans participation à aucune activité −1 pt" (F-M17). Phase 7 (performance) found the member list has no pagination and scales linearly with member count — fine at branch scale, documented with a measured threshold (F-M18). Phases 8–9 found no further defects beyond what earlier phases already covered, and confirmed several things work well (below).
 
 > **Update (2026-09-15):** the two Phase 3–4 access-control Blockers (F-B6 database exposure, F-B7 open signup) are now **fixed and pushed** to `origin/main`. Since then the repo also gained a **PDF-reports** feature (a CDC bonus) via merges from `sprint4`; Phases 5–6 below cover it. No new Blockers in Phases 5–6, but the reports feature is not wired to real data (F-M14) and the score now exceeds the CDC's stated 0–10 scale (F-M15).
 
@@ -72,10 +74,12 @@ The *Fresh clone* column is what anyone gets from `main` by following the README
 | 11 | Members roster page | **In repo, broken** | **Still broken.** Shows "No members to show yet." while the API returns 50 members. | Executed (F-M1) |
 | 12 | Officer authentication (signup / login / JWT) | **In repo, broken** | Runs. All 8 member-data routes return 401 without a token and 200 with one. | Executed (§4) |
 | 13 | Cleaning and scoring notebooks | **In repo, broken** (input CSV not on `main`) | Runs top to bottom. Output is byte-identical to the committed CSVs. | Executed (§4) |
-| 14 | PDF reports (bonus) | **Absent** | — | Searched all branches |
+| 14 | PDF reports (bonus) | **Absent** at the time of this table (2026-09-14) | Now **in repo and running**, added via later merges (Phase 5–6, F-M14) — but wired to one hardcoded mock member, not the database | Searched all branches; re-confirmed by execution in Phase 5 |
 | 15 | Clustering (bonus) | **Absent** | — | Searched all branches |
 | 16 | Attrition prediction (bonus) | **Absent** | — | Searched all branches |
 | 17 | Collaboration graph (bonus) | **Absent** | — | Searched all branches |
+
+> **Status update (2026-09-15):** rows 4, 5, 7, 11 above described the state as of `223ac14`. Later merges (independent of this review) wired the top-skills chart into the Overview page, made `MemberProfilePage` reachable from both Overview search and the Members list, and fixed the Members page to read the plain `/members` array. All four were **re-verified working in this review's Phase 2** (crash-free rendering against real and boundary-case API data). Row 6's date-dependency (F-B5) is fixed. Row 14 is updated in place above.
 
 The review plan says that tutorials exist for features 14–17. No tutorial was found in the repository or in the Notion hub search results, so they are classified **Absent** rather than "tutorial only". If the tutorials exist elsewhere, the classification stays the same: they cannot be demonstrated.
 
@@ -515,6 +519,68 @@ The board was read on 2026-09-14 (Tasks database, 47 rows). Only tickets whose s
 - **No over-claimed analysis.** There is no ML model, no accuracy figure, and no cluster/graph result presented, so there is nothing claiming more certainty than it has. The aggregate stats (`by-year`, `by-specialty`, `skills`, `monthly-trend`) are plain counts with percentages; the percentages are computed against the correct totals.
 - The monthly-trend chart already **surfaces** gaps: `MemberTrendSection` warns when months are missing so the x-axis is not silently compressed (Phase 0 note).
 
+<a id="phase-2-789-findings"></a>
+## 3e. Findings — Phase 2 (functional correctness), Phases 7–9 (performance, UI/UX, delivery)
+
+**How these were tested.** Against a fresh isolated stack seeded with the committed 50 members, then deliberately extended with synthetic boundary-case members (a brand-new member, a member with no activity ever recorded, a member missing optional fields, and members sitting exactly on the semester/inactivity boundaries) inserted into the *scratch* database only, and removed afterward. For Phase 7, the scratch database was further loaded with 5,000 and then 50,000 additional synthetic rows to measure response times at 100×–1000× current volume, then restored to 50. Frontend components were rendered against the real API responses for these members in jsdom (no live browser — same limitation as Phase 4).
+
+### Major
+
+#### F-M17 — A member with no activity ever recorded gets no inactivity penalty, though the CDC scores that case a −1
+
+| Field | Content |
+|---|---|
+| Severity | **Major.** A CDC barème clause is implemented backwards for a real, reachable member shape (a member with `last_activity_date` unset). Not a Blocker because no seeded member currently has this shape, so no delivered number is wrong today. |
+| Phase | 2 |
+| Concept | The barème's inactivity criterion is described as "Sans participation à aucune activité" (without participation in any activity) → −1 pt. A member who has never done anything at all — no `last_activity_date` — is the purest case of that description. The code instead treats a missing `last_activity_date` as "skip the penalty entirely", the opposite of what the clause asks for. |
+| Observed | `backend/app/scoring.py`: `if last_activity_date is not None: … else: inactivity_penalty = 0.0`. A probe member with `last_activity_date = NULL` and otherwise-zero activity scored **6.5** (all from seniority) with `inactivity_penalty: 0.0`, when a member who was merely inactive for 91+ days scores the same profile with a −1. None of the 50 seeded members have a null `last_activity_date` (confirmed by scanning `members_scored.csv`), so this defect is currently invisible — exactly the "appears only for non-matching/edge profiles" failure mode the review plan warns to probe for. |
+| Expected | A member with no recorded activity should receive the −1 inactivity penalty, at least as strict a case as "inactive for X days". Basis: CDC §4 barème, description column, cited above. |
+| Reproduction | Insert a member with `last_activity_date = NULL` and call `GET /members/{id}/score` → `inactivity_penalty: 0.0`. Reproduced in this review (one attempt, deterministic). |
+| Evidence | **Verified by execution.** |
+| Impact | Currently invisible with synthetic data, but will misscore any real member whose activity was never recorded (a very plausible real-world case for a brand-new or poorly-tracked member) — in the *generous* direction, so it would go unnoticed rather than complained about. |
+| Recommendation | Treat `last_activity_date is None` as "always past the inactivity threshold" (apply the −1), or as a separate explicit "no activity recorded" state that a human reviews — either is better than silently applying no penalty. Add a test case for it (the existing 9-case suite has no null-date case). |
+
+#### F-M18 — `/members` has no pagination and its cost scales linearly with member count
+
+| Field | Content |
+|---|---|
+| Severity | **Major** as a documented limitation to size correctly, not because it is a problem *today*. |
+| Phase | 7 |
+| Concept | Every call to `/members` fetches every row and recomputes each member's score in Python before sending the whole list back. If nothing caps the response, its size and cost grow with however many members exist — fine while that number is small, a real problem if it ever isn't. |
+| Observed | Response time and payload size measured at three volumes, same query, same synthetic shape:<br>• 50 members (current, real, seeded): ~15 KB, well under 100 ms.<br>• 5,050 members (100×): 1.68 MB, 0.16 s.<br>• 50,050 members (1000×): 15.0 MB, 1.4 s.<br>Growth is linear, and the database side is not the bottleneck (`EXPLAIN ANALYZE` on the equivalent query: 3.9 ms at 50,050 rows — a plain sequential scan, since there is no filter). The cost is FastAPI/Python serialising and scoring every row on every request. `member_id`-keyed lookups (`/members/{id}`) stay fast (~9 ms) at any table size, since the primary key is indexed. |
+| Expected | Per the review plan: not a defect at current scale, but a stated volume where the current approach stops being appropriate, per rule 7 of Phase 7. |
+| Reproduction | Seed N additional rows, time `GET /members` with `curl -w '%{time_total}'`. |
+| Evidence | **Verified by execution** at 50, 5,050 and 50,050 rows. |
+| Impact | None at the branch's actual scale (a few dozen to a few hundred members). It would become user-visible (multi-second loads) somewhere in the low tens of thousands of members — far beyond anything this CDC's user (one IEEE student branch) will reach, but worth stating explicitly rather than leaving unexamined. |
+| Recommendation | No change needed now. If member count ever approaches the low thousands, add pagination (`limit`/`offset` or cursor) to `/members`, matching the pattern `/stats/skills` already uses for its `limit` parameter. |
+
+### Minor
+
+| ID | Title | Evidence | Recommendation |
+|---|---|---|---|
+| F-m16 | `/stats/by-year` and `/stats/by-specialty` render a member's missing (`NULL`) year/specialty as the **literal string `"None"`** (`str(v)` in `backend/app/routers/stats.py`'s `_grouped()`), which the frontend `CategoryChart` passes straight into a pie/bar label with no fallback. An officer would see a chart segment literally labelled "None". Not exercised by the current 50 members (none have a null year/specialty) — same invisible-until-probed pattern as F-M17. | Verified by execution (API) + code read (frontend passes the label through unconditionally; jsdom could not confirm the rendered SVG text due to `ResponsiveContainer` needing real layout, which jsdom does not provide) | Map `None`/`null` to a human label ("Not specified") server- or client-side before charting |
+| F-m17 | The search UI's min/max score number inputs are marked `min={0} max={10}`, implying the 0–10 scale the CDC states — but real scores reach 21.5 (F-M15). The `max` attribute doesn't block typing a higher value (it only affects spinner arrows), so filtering still works; it is a stale visual cue, not a functional bug. | Verified by code read | Fix once the F-M15 cap-vs-relabel decision is made |
+| F-m18 | The Login/Signup cards use a **fixed** `w-[360px]` with no responsive breakpoint. At a narrow phone viewport (~360px or less, minus default margins) this can overflow horizontally. Not confirmed in a real browser (see Could not verify) — this is **inference** from the fixed width and the absence of any `sm:`/`max-w-full` override in the same class list. | Inference (code read only; no real-browser rendering available) | Use `w-full max-w-[360px]` with side padding on the wrapping container |
+
+### Observations
+
+| ID | Observation | Route to |
+|---|---|---|
+| O-19 | No deployment configuration exists anywhere in the repo (no `vercel.json`, `render.yaml`, or CI/CD workflow), and the README lists "deployed dashboard (Vercel/Render) **or** documented local demo" as an open either/or, without saying which the team is delivering. Per the review plan, this must be **settled and recorded as a decision**, not left as a standing option — see §8. The local-demo path is fully documented and was re-verified end to end in this review (Phase 1), so it is a real fallback either way. | §8 decision / supervisor |
+| O-20 | The CDC's deliverable #4, "Documentation technique (schéma BDD, endpoints API)", is not present **in the repository** — it exists (per Phase 0's Notion search) as Notion pages ("DB Schema", "API Reference") outside the delivered codebase. The raw materials for it are in-repo and accurate (`db/init/01_schema.sql` as the literal schema; FastAPI's auto-generated `/docs` Swagger UI as literal, always-current endpoint documentation), but no polished, repo-committed technical-documentation file exists, and deliverable #1 (source on GitHub) is the artifact a jury outside the team's Notion workspace would actually receive. | Team / supervisor |
+| O-21 | The engagement score's lack of an upper bound is a **documented, deliberate decision**, not an oversight: `frontend/src/components/ScoreDisplay.jsx` has a comment explicitly stating the score is "Deliberately NOT rendered as 'x / 10'… the score has no upper bound." This confirms F-M15 is a conscious choice that was never reconciled with the CDC text or the stale "(7–10)" band label — reinforces that §8's decision is about *documenting/relabelling* a real choice already made, not picking a side from scratch. | Cross-ref F-M15 |
+
+**Verified working (Phase 2, 7–9).**
+- **No crashes on missing-field or edge-case members.** `MemberProfileCard`, `RecommendationsList`, and `ScoreDisplay` were rendered against 7 synthetic boundary members (brand-new, zero-activity, missing year/specialty, and the four semester/inactivity boundary values) with **zero crashes**; scores matched the unit-tested boundary values exactly (semester at 181/182 days, inactivity at 90/91 days).
+- **Aggregate counts agree with detail views.** At 53 seeded members, `/stats/overview.total_members` (53) equalled `len(/members)` (53), and `/stats/by-year` and `/stats/by-specialty` each summed back to 53.
+- **Zero-match filter combinations return an empty list**, not `null`/`undefined`/an exception, and the UI shows "0 member(s) found" rather than anything resembling a loading or error state.
+- **CSV export handles missing fields cleanly**: a member with no specialty/year/skills exports as an empty cell, not the string `"null"`/`"undefined"` or a crash.
+- **Loading, error, and empty states are visually and semantically distinct** everywhere that uses the shared `AsyncSection` component: loading shows an animated skeleton with an `aria-live` status region, error shows a destructive alert with a **Retry** button, and empty shows plain muted text — no two states share markup or would look alike to a user.
+- **No color-only meaning found.** Positive/negative score contributions in `ScoreDisplay` are colored *and* prefixed with `+`/`−`, so the sign is never conveyed by color alone.
+- **No silent text truncation** on member-facing data: `truncate`/`overflow-hidden` classes appear only in the shadcn UI chrome (sidebar, avatar, badge primitives), never on a name, skill, or specialty field.
+- **Repository hygiene is clean**: no build artifacts, `__pycache__`, or `node_modules` tracked; no unexpectedly large binaries; no new secret-shaped strings in the last several commits (scanned `git log -p`).
+- **Install instructions still work end to end** from a completely fresh copy of the current tree (re-verified alongside this phase, not just the earlier F-B1–F-B4 pass).
+
 ## 4. Verified working
 
 - **Dependency install:** `pip install -r requirements.txt` succeeds on a fresh venv (Python 3.12.3). `npm ci` succeeds from the committed lockfile with 0 reported vulnerabilities. `vite build` succeeds.
@@ -536,9 +602,9 @@ The board was read on 2026-09-14 (Tasks database, 47 rows). Only tickets whose s
 
 | Item | Reason |
 |---|---|
-| Frontend in a real browser (login flow, overview charts, CSV download) | The cached headless Chromium cannot start: the system library `libnspr4.so` is missing, and installing it needs admin rights. Behaviour was checked in jsdom (vitest) instead. |
+| Frontend in a real browser (login flow, overview charts, CSV download, responsive layout at phone width) | The cached headless Chromium cannot start: the system library `libnspr4.so` is missing, and installing it needs admin rights. Behaviour was checked in jsdom (vitest) instead — sufficient for logic and crash-safety, not for real layout/overflow (F-m18) or SVG chart label rendering (F-m16). |
 | CSV opened in a real spreadsheet application | No spreadsheet application available. It remains an **outstanding gap** (bears on F-M13). |
-| Frontend unit tests are not vacuous | Deferred to Phase 2 |
+| Frontend unit tests are not vacuous | Spot-checked in Phase 2 by rendering real components against real (and boundary-case) API data rather than only reading the test files; a full audit of every existing test's mutation-sensitivity was not performed. |
 | Setup on Windows (the README's primary instructions), Python 3.11, Node 18/20 | Only Linux (WSL2), Python 3.12.3 and Node 22.23 were available |
 | Whether tutorials exist for the bonus features | None were found in the repo or in Notion search results. Tutorial content was not read. |
 | GitHub branch-protection settings and repository visibility | Not accessible from here |
@@ -598,6 +664,7 @@ The CDC (§3, all MemberInsight clauses) and the implemented DB schema (`db/init
 | Engagement score: cap at 10 (match CDC) or keep uncapped and relabel | Cap at 10, matching CDC §3.2 literally / keep uncapped, rename bands (e.g. "High (7+)") and document the deviation | Capping changes every score above 10 (several members) and may compress meaningful differences between high performers. Uncapped keeps more information but means the project's own headline "0–10 score" claim is false as shipped; whichever is chosen, fix the band labels (F-M15) to match. |
 | PDF reports: wire to real data now, or ship as a documented preview | Query the DB like other endpoints, accepting the count-only schema (no per-event report detail) / leave reading `MOCK_MEMBERS` and disclose it as a preview/demo of the format only | Wiring now is a schema-scoped fix (§7 option 3) achievable without new tables; disclosing as a preview is honest but weakens the bonus-feature claim at the soutenance. |
 | Schema extension for attrition/graph bonus features (§7) | Extend schema now / adopt the parallel project's model / accept the limitation and document it | Extending or adopting costs schema-migration and re-seeding time this late in the schedule; accepting the limitation costs the two bonus features outright, which the CDC already treats as optional. |
+| Deployment vs. documented local demo (O-19) | Deploy to Vercel/Render as the CDC's first option / commit to the documented local demo as the delivered path | Deploying needs choosing a host, wiring the frontend's API base URL and CORS allowlist (O-10) for that origin, and hosting the DB somewhere reachable but not public (F-B6's lesson). The local demo is already fully documented and re-verified (Phase 1) — lower effort, but is only demonstrable in person or over a screen-share, not link-shareable. |
 
 ## 9. PFE report material (so far)
 
@@ -609,6 +676,7 @@ The CDC (§3, all MemberInsight clauses) and the implemented DB schema (`db/init
 - **Mutation-testing the scoring tests.** A cheap, concrete way to show that the tests would catch real bugs.
 - **A feature that looks done and isn't.** The PDF reports pass a click-through demo (a PDF really downloads) while being wired to one hardcoded fake member — a clean example of "reachable and rendering" not being the same as "correct", worth contrasting with F-M1/F-M2 where the opposite happened (correct but unreachable).
 - **A number that contradicts its own spec.** The engagement score's CDC range (0–10) vs. the shipped range (up to 21.5), and how a stale band label ("High (7–10)") papered over the gap until someone looked at the data.
+- **A rule implemented backwards for the case it was written for.** "No activity ever" scoring *better* (no penalty) than "inactive for 91 days" (−1 pt) — and why hand-picking edge-case test data, not just typical data, is what catches this class of bug.
 
 ## 10. Recommended order of work
 
@@ -619,8 +687,12 @@ The CDC (§3, all MemberInsight clauses) and the implemented DB schema (`db/init
 5. **F-M8.** Confirm the live signing key is not the committed one; rotate regardless; add a key-strength check.
 6. **F-M9, F-M10, F-M11.** Harden token verification (look up `sub`, require `exp`) and de-weaponise the login lockout. F-M4 (Phase 0) gives the test harness to lock these in with regression tests.
 7. **F-M3.** Re-run the notebooks once data and date are settled. *(Done.)*
-8. **Decision §8 (score cap) and F-M15, F-M16.** Settle the score's range before touching anything downstream of it (bands, reports, PFE-report numbers) a second time.
-9. **F-M5.** Consolidate branches before any UI work, so fixes are not made twice.
-10. **F-M1, F-M2, F-M7, F-M12.** Make the MVP features reachable and put the frontend on the fixed reference date.
-11. **§7 schema decision, then F-M14.** Wiring the PDF reports to real data depends on which schema option is chosen.
+8. **F-M17.** Fix the null-activity scoring bug and add a test case for it — cheap, and it's a real barème violation once real (imperfectly tracked) member data is loaded.
+9. **Decision §8 (score cap) and F-M15, F-M16.** Settle the score's range before touching anything downstream of it (bands, reports, PFE-report numbers) a second time.
+10. **F-M5.** Consolidate branches before any UI work, so fixes are not made twice.
+11. ~~F-M1, F-M2, F-M7~~ *(Verified fixed in Phase 2 — done independently of this review.)* **F-M12** (frontend recommendations still use the wall clock) remains open.
+12. **§7 schema decision, then F-M14.** Wiring the PDF reports to real data depends on which schema option is chosen.
+13. **§8 deployment decision (O-19)** and, regardless of outcome, **commit a technical-documentation file to the repo** (O-20) covering the DB schema and API endpoints — Notion access cannot be assumed for grading.
+14. **F-m16 (chart "None" labels), F-m17 (stale 0–10 input hints)** once the score-range decision (step 9) is made, since both depend on it.
+15. **F-M13** and the remaining Minors, then a rehearsal from a fresh clone on a second machine (F-M6), including opening the exported CSV in a real spreadsheet and loading the app in a real browser at a phone-width viewport (F-m18) — both still-open verification gaps in this review.
 12. **F-M13**, the Minors (including F-m10/F-m11/F-m12 consistency cleanups), then a rehearsal from a fresh clone on a second machine (F-M6), including opening the exported CSV in a real spreadsheet.

@@ -123,7 +123,7 @@ MemberInsight/
 ├── backend/        # FastAPI application
 ├── frontend/       # React dashboard
 ├── notebooks/      # Jupyter notebooks (cleaning, analysis, scoring)
-├── data/           # Synthetic datasets (git-ignored)
+├── data/           # Synthetic datasets (committed; never real member data)
 ├── docs/           # Technical documentation
 └── README.md
 ```
@@ -139,7 +139,7 @@ The stack runs as three pieces: a **PostgreSQL database** in Docker, the **FastA
 | Tool | Version | Used for |
 |---|---|---|
 | Python | 3.11+ | Notebooks, backend API |
-| Node.js + npm | 18+ | React dashboard |
+| Node.js + npm | 22.12+ | React dashboard (Vite 8, Vitest 5 and jsdom need it) |
 | Docker Desktop | latest | PostgreSQL database |
 | Git | latest | Cloning, branching |
 
@@ -161,23 +161,32 @@ pip install -r requirements.txt
 
 Reactivate the `venv` every time you start working on the project.
 
-### 3. Start the database
+### 3. Configure the environment variables
+
+Copy the two example files. Both copies are git-ignored — never commit them.
 
 ```bash
-docker compose up -d
+cp .env.example .env                    # Windows: copy .env.example .env
+cp frontend/.env.example frontend/.env  # Windows: copy frontend\.env.example frontend\.env
 ```
 
-This starts the `memberinsight_db` container (PostgreSQL 16) on port `5432` and runs `db/init/01_schema.sql` on first startup to create the tables.
+Then generate a signing key for the login tokens and paste it after `SECRET_KEY=` in the root `.env`:
 
-### 4. Configure the environment variables
-
-Create a `.env` file at the project root (it is git-ignored — never commit it):
-
-```
-DATABASE_URL=postgresql://user01:memberinsight_user***@localhost:5432/memberinsight_db
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-The credentials must match the ones in `docker-compose.yml`.
+`docker compose` and the backend both refuse to start while `SECRET_KEY` is empty. The other values in `.env.example` work as they are (see [Secrets & local config](#secrets--local-config) if port `5432` is already taken on your machine).
+
+### 4. Start the database
+
+```bash
+docker compose up -d db
+```
+
+This starts only the `memberinsight_db` container (PostgreSQL 16) on port `5432`, and runs `db/init/01_schema.sql` the first time to create the tables. Wait until `docker ps` shows it as `healthy`.
+
+> Run `db` only: `docker compose up -d` without it also starts a containerised backend on port 8000, which would clash with the backend you start in step 5. Use that full-Docker variant only if you are not running the backend yourself.
 
 ### 5. Run the backend
 
@@ -187,6 +196,8 @@ uvicorn app.main:app --reload
 ```
 
 > Run the command from inside `backend/` — the app imports itself as `app.main`, so that folder has to be the working directory.
+
+On its first start the backend fills the empty `members` table from `data/members_scored.csv` (50 synthetic members).
 
 | URL | What it is |
 |---|---|
@@ -204,7 +215,7 @@ npm install        # first time only
 npm run dev
 ```
 
-The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration.
+The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration. Create an account on the sign-up page with one of the officer addresses listed in `backend/app/data/officers_seed.json`.
 
 ### Everyday startup
 
@@ -212,9 +223,13 @@ Once the initial setup is done, starting the project takes three commands:
 
 | Terminal | Command | Result |
 |---|---|---|
-| 1 | `docker compose up -d` | Database on `:5432` |
+| 1 | `docker compose up -d db` | Database on `:5432` |
 | 2 | `cd backend && uvicorn app.main:app --reload` | API on `:8000` |
 | 3 | `cd frontend && npm run dev` | Dashboard on `:5173` |
+
+### Reference date for scores
+
+Engagement scores and the active/inactive counts are computed as of one fixed **reference date** (currently `2026-07-22`), not today's date, so the same data always gives the same numbers in the notebooks, the API and the dashboard. It is defined once as `DEFAULT_REFERENCE_DATE` in `backend/app/scoring.py`; you can override it by setting `REFERENCE_DATE=YYYY-MM-DD` in `.env`. If you change it, re-run both notebooks.
 
 ### Running the notebooks
 
@@ -310,14 +325,25 @@ Do this once per clone, and reactivate the `venv` each time you start working. A
 
 ### Secrets & local config
 
-The backend reads its configuration from a `.env` file at the repo root. It is
-gitignored, so each teammate creates their own after cloning:
+The backend and `docker compose` read their configuration from a `.env` file at
+the repo root. It is gitignored, so each teammate creates their own from
+`.env.example` (see step 3 above):
 
 ```bash
-DB_PORT=5433
-DATABASE_URL=postgresql://user01:<password>@localhost:5433/memberinsight_db
+DB_PORT=5432
+POSTGRES_PASSWORD=devpassword123
+DATABASE_URL=postgresql://user01:devpassword123@localhost:5432/memberinsight_db
 SECRET_KEY=<generate your own, see below>
 ```
+
+If something else (for example a native PostgreSQL install) already owns port
+`5432`, set `DB_PORT=5433` and change the port in `DATABASE_URL` to `5433`.
+
+`POSTGRES_PASSWORD` is only used when the database volume is first created. If
+your volume was created earlier with another password, either set
+`POSTGRES_PASSWORD` and the password in `DATABASE_URL` to that old value, or
+wipe the volume with `docker compose down -v` (this deletes local data; the
+backend re-seeds members on its next start).
 
 Generate a signing key for `SECRET_KEY` (it signs the JWTs, so never commit it
 or share one between machines):

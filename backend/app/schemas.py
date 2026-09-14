@@ -20,6 +20,10 @@ NormalizedEmail = Annotated[EmailStr, AfterValidator(_normalize_email)]
 class UserCreate(BaseModel):
     email: NormalizedEmail
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
+    # Shared officer signup code; checked in the /auth/signup route, not here,
+    # so a missing/wrong code is a 403 rather than a 422 that would reveal the
+    # field even exists.
+    signup_code: str = ""
 
 
 class UserLogin(BaseModel):

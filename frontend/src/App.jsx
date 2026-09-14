@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import OverviewPage from './pages/OverviewPage';
 import MembersPage from './pages/MembersPage';
+import MemberProfilePage from './pages/MemberProfilePage';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -31,6 +32,13 @@ function AppContent() {
   const { isAuthenticated, logout } = useAuth();
   const [authView, setAuthView] = useState('login');
   const [page, setPage] = useState('overview');
+  // When set, the profile view replaces the current page; "Back" clears it.
+  const [selectedMemberId, setSelectedMemberId] = useState(null);
+
+  function navigate(id) {
+    setSelectedMemberId(null);
+    setPage(id);
+  }
 
   if (!isAuthenticated) {
     return authView === 'login'
@@ -52,7 +60,7 @@ function AppContent() {
             <SidebarMenu>
               {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
                 <SidebarMenuItem key={id}>
-                  <SidebarMenuButton isActive={page === id} onClick={() => setPage(id)}>
+                  <SidebarMenuButton isActive={page === id} onClick={() => navigate(id)}>
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
@@ -84,7 +92,16 @@ function AppContent() {
           </Badge>
         </header>
         <main className="mx-auto w-full max-w-[1240px] flex-1 p-7">
-          {page === 'overview' ? <OverviewPage /> : <MembersPage />}
+          {selectedMemberId !== null ? (
+            <MemberProfilePage
+              memberId={selectedMemberId}
+              onBack={() => setSelectedMemberId(null)}
+            />
+          ) : page === 'overview' ? (
+            <OverviewPage onSelectMember={setSelectedMemberId} />
+          ) : (
+            <MembersPage onSelectMember={setSelectedMemberId} />
+          )}
         </main>
       </SidebarInset>
     </SidebarProvider>

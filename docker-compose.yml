@@ -5,10 +5,16 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: user01
-      POSTGRES_PASSWORD: devpassword123
+      # Required from .env — no default is baked in, so the committed file
+      # never carries a working password. Only read when the pgdata volume is
+      # first created; if your volume was made with a different password, set
+      # POSTGRES_PASSWORD in .env to it (or reset with `docker compose down -v`).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in the repo-root .env}
       POSTGRES_DB: memberinsight_db
     ports:
-      - "${DB_PORT:-5432}:5432"
+      # Bound to loopback: the database is reachable only from this host, never
+      # from the network. Do not change to 0.0.0.0 / a bare "port:port" form.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d
@@ -25,9 +31,16 @@ services:
     container_name: memberinsight_backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://user01:memberinsight_user***@db:5432/memberinsight_db
+      DATABASE_URL: postgresql://user01:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in the repo-root .env}@db:5432/memberinsight_db
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in the repo-root .env}
+      # Optional; empty means the default in backend/app/scoring.py.
+      REFERENCE_DATE: ${REFERENCE_DATE:-}
+      # Shared code an officer must present to create an account. Empty =
+      # signup disabled (fail closed). See .env.example.
+      OFFICER_SIGNUP_CODE: ${OFFICER_SIGNUP_CODE:-}
     ports:
+      # App API is meant to be reachable; if you deploy this, put it behind TLS
+      # and a real origin allowlist (see the CORS note in the review).
       - "8000:8000"
     depends_on:
       db:

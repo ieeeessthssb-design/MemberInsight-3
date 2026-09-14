@@ -6,7 +6,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..scoring import INACTIVITY_THRESHOLD_DAYS
+from ..scoring import INACTIVITY_THRESHOLD_DAYS, REFERENCE_DATE
 from ..stats_schemas import StatsOverview, CategoryCount, MonthlyTrendPoint
 from ..models import Member
 from ..security import require_officer
@@ -57,7 +57,9 @@ ORDER BY m.month
 @router.get("/overview", response_model=StatsOverview)
 def overview(db: Session = Depends(get_db)):
     total = db.query(func.count(Member.member_id)).scalar() or 0
-    cutoff = datetime.date.today() - datetime.timedelta(days=INACTIVITY_THRESHOLD_DAYS)
+    # Same rule as the score's inactivity penalty: inactive means more than
+    # INACTIVITY_THRESHOLD_DAYS before the shared reference date.
+    cutoff = REFERENCE_DATE - datetime.timedelta(days=INACTIVITY_THRESHOLD_DAYS)
     active = (
         db.query(func.count(Member.member_id))
         .filter(Member.last_activity_date >= cutoff)
@@ -68,6 +70,7 @@ def overview(db: Session = Depends(get_db)):
         active_members=active,
         inactive_members=total - active,
         active_rate=_pct(active, total),
+        reference_date=REFERENCE_DATE,
     )
 
 

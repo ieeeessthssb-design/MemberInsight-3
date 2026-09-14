@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 const fieldClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm";
 
-export default function MemberSearch({ members }) {
+export default function MemberSearch({ members, onSelectMember }) {
   const [text, setText] = useState("");
   const [engagementLevel, setEngagementLevel] = useState(null);
   const [year, setYear] = useState(null);
@@ -171,7 +171,19 @@ export default function MemberSearch({ members }) {
       <ul className="divide-y divide-border text-sm">
         {results.map((member) => (
           <li key={member.member_id} className="py-2">
-            {member.name}, {member.specialty}, {member.year}
+            {onSelectMember ? (
+              <button
+                type="button"
+                className="text-left hover:underline"
+                onClick={() => onSelectMember(member.member_id)}
+              >
+                {member.name}, {member.specialty}, {member.year}
+              </button>
+            ) : (
+              <>
+                {member.name}, {member.specialty}, {member.year}
+              </>
+            )}
           </li>
         ))}
       </ul>

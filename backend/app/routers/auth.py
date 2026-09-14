@@ -1,4 +1,6 @@
 import json
+import os
+import secrets
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +14,15 @@ from ..database import get_db
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 OFFICERS_SEED_PATH = Path(__file__).parent.parent / "data" / "officers_seed.json"
+
+
+def _configured_signup_code() -> str:
+    """Shared secret an officer must present to create an account, read fresh
+    from the environment each call. Being on the officer allowlist is not
+    proof of identity (the list is public), so signup also requires this code,
+    shared out of band among officers. Empty/unset => signup is disabled, so a
+    misconfigured deployment fails closed rather than reopening open signup."""
+    return (os.getenv("OFFICER_SIGNUP_CODE") or "").strip()
 
 # Throttle password guessing. The officer allowlist is a handful of known
 # addresses, so the search space is small enough to brute force otherwise.
@@ -37,6 +48,17 @@ def load_officer_positions() -> dict[str, str]:
 
 @router.post("/signup", response_model=schemas.UserOut)
 def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
+    configured_code = _configured_signup_code()
+    if not configured_code:
+        # Fail closed: without a configured code, no account can be created.
+        raise HTTPException(
+            status_code=503,
+            detail="Account creation is disabled. Ask an officer to set the signup code.",
+        )
+    # Constant-time compare so the code cannot be guessed by timing.
+    if not secrets.compare_digest(user.signup_code.strip(), configured_code):
+        raise HTTPException(status_code=403, detail="Invalid signup code.")
+
     officer_positions = load_officer_positions()
     # schemas.NormalizedEmail has already lowercased and stripped this.
     email = user.email

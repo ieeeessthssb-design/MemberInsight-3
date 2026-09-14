@@ -7,6 +7,10 @@ finishes, so the `members` table is never permanently written to.
 
 Two seed members cover the shapes that matter: one with populated
 ';'-separated certifications/skills, and one with both columns NULL.
+
+Member-data routes are officer-only, so `client` sends an officer JWT.
+`anon_client` sends none and is used to prove every such route rejects
+anonymous callers.
 """
 import datetime
 import os
@@ -33,6 +37,24 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 from app.database import get_db  # noqa: E402
 from app.models import Member  # noqa: E402
+from app.security import create_access_token  # noqa: E402
+
+# Every route that serves member data. Keep in sync with the routers.
+PROTECTED_ROUTES = [
+    "/members",
+    "/members/999001",
+    "/members/999001/score",
+    "/stats/overview",
+    "/stats/by-year",
+    "/stats/by-specialty",
+    "/stats/skills",
+    "/stats/monthly-trend",
+]
+
+
+def _auth_header(role: str) -> dict:
+    token = create_access_token({"sub": f"{role}@test.local", "role": role})
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="module")
@@ -83,13 +105,25 @@ def db_session():
 
 
 @pytest.fixture(scope="module")
-def client(db_session):
+def db_override(db_session):
     def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    yield TestClient(app, raise_server_exceptions=False)
+    yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="module")
+def client(db_override):
+    return TestClient(
+        app, raise_server_exceptions=False, headers=_auth_header("officer")
+    )
+
+
+@pytest.fixture(scope="module")
+def anon_client(db_override):
+    return TestClient(app, raise_server_exceptions=False)
 
 
 def test_health(client):
@@ -122,3 +156,21 @@ def test_member_score_has_breakdown(client):
         "raw_total", "final_score",
     ]:
         assert key in breakdown, f"missing breakdown field: {key}"
+
+
+@pytest.mark.parametrize("path", PROTECTED_ROUTES)
+def test_protected_route_rejects_anonymous(anon_client, path):
+    resp = anon_client.get(path)
+    assert resp.status_code == 401, resp.text
+
+
+@pytest.mark.parametrize("path", PROTECTED_ROUTES)
+def test_protected_route_rejects_non_officer(anon_client, path):
+    resp = anon_client.get(path, headers=_auth_header("member"))
+    assert resp.status_code == 403, resp.text
+
+
+@pytest.mark.parametrize("path", PROTECTED_ROUTES)
+def test_protected_route_allows_officer(client, path):
+    resp = client.get(path)
+    assert resp.status_code == 200, resp.text

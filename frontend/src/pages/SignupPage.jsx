@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 function SignupPage({ onSwitchToLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [signupCode, setSignupCode] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
@@ -16,7 +17,7 @@ function SignupPage({ onSwitchToLogin }) {
     e.preventDefault();
     setError('');
     try {
-      await signup(email, password);
+      await signup(email, password, signupCode);
       setSuccess(true);
     } catch (err) {
       setError(err.message);

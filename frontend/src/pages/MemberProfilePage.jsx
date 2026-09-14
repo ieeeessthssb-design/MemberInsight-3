@@ -7,6 +7,7 @@ import ScoreDisplay from "../components/ScoreDisplay.jsx";
 import RecommendationsList from "../components/RecommendationsList.jsx";
 import { getRecommendations } from "../lib/recommendations.js";
 import { getMember, getMemberScore } from "../lib/api.js";
+import { Button } from "@/components/ui/button";
 
 function MemberDetails({ memberId }) {
   const state = useApi(
@@ -45,9 +46,14 @@ function MemberScore({ memberId }) {
   );
 }
 
-export default function MemberProfilePage({ memberId }) {
+export default function MemberProfilePage({ memberId, onBack }) {
   return (
     <div className="space-y-6">
+      {onBack && (
+        <Button type="button" variant="outline" size="sm" onClick={onBack}>
+          ← Back
+        </Button>
+      )}
       <MemberDetails memberId={memberId} />
       <MemberScore memberId={memberId} />
     </div>

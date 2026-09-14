@@ -17,6 +17,9 @@ build/
 # Data
 *.csv
 *.db
+# The synthetic datasets are the pipeline's committed inputs/outputs (no real
+# member data ever goes here). Only files directly in data/ are tracked.
+!data/*.csv
 
 # OS / Editor
 .DS_Store

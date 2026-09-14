@@ -22,10 +22,10 @@ function MemberDetails({ memberId }) {
   return (
     <AsyncSection state={state} loadingMessage="Loading member…">
       {(member) => (
-        <>
+        <div className="space-y-6">
           <MemberProfileCard member={member} />
           <RecommendationsList recommendations={recommendations} />
-        </>
+        </div>
       )}
     </AsyncSection>
   );
@@ -47,7 +47,7 @@ function MemberScore({ memberId }) {
 
 export default function MemberProfilePage({ memberId }) {
   return (
-    <div className="member-profile-page">
+    <div className="space-y-6">
       <MemberDetails memberId={memberId} />
       <MemberScore memberId={memberId} />
     </div>

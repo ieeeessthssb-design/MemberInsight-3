@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
 import { fetchMembers } from '../api/members';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 function MembersPage() {
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -31,43 +42,57 @@ function MembersPage() {
 
   return (
     <>
-      <div className="page-title">Members</div>
-      <div className="page-subtitle">IEEE ESSTHS — branch roster</div>
+      <h2 className="text-2xl font-bold">Members</h2>
+      <p className="mb-6 text-sm text-muted-foreground">IEEE ESSTHS — branch roster</p>
 
-      <div className="chart-panel">
-        {status === 'loading' && <div className="table-state">Loading members…</div>}
+      <Card>
+        <CardContent>
+          {status === 'loading' && (
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          )}
 
-        {status === 'error' && <div className="auth-error">{error}</div>}
+          {status === 'error' && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-        {status === 'ready' && members.length === 0 && (
-          <div className="table-state">{notice || 'No members to show yet.'}</div>
-        )}
+          {status === 'ready' && members.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {notice || 'No members to show yet.'}
+            </p>
+          )}
 
-        {status === 'ready' && members.length > 0 && (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Year</th>
-                  <th>Specialty</th>
-                  <th>Events</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((member) => (
-                  <tr key={member.id ?? member.member_id}>
-                    <td>{member.name}</td>
-                    <td>{member.year}</td>
-                    <td>{member.specialty}</td>
-                    <td>{member.events_attended ?? member.eventsAttended}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+          {status === 'ready' && members.length > 0 && (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Year</TableHead>
+                    <TableHead>Specialty</TableHead>
+                    <TableHead>Events</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {members.map((member) => (
+                    <TableRow key={member.id ?? member.member_id}>
+                      <TableCell>{member.name}</TableCell>
+                      <TableCell>{member.year}</TableCell>
+                      <TableCell>{member.specialty}</TableCell>
+                      <TableCell>{member.events_attended ?? member.eventsAttended}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </>
   );
 }

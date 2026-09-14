@@ -29,7 +29,7 @@ export default function MemberTrendSection() {
           <>
             <TrendChart data={data} title="Membership over time" />
             {missing.length > 0 && (
-              <p className="trend-chart-warning">
+              <p className="mt-1.5 text-xs italic text-muted-foreground">
                 Some months might be missing from this chart.
               </p>
             )}

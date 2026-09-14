@@ -1,3 +1,6 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+
 // Human labels for the breakdown keys the API returns. Anything the API sends
 // that isn't listed here still renders, using its raw key — so a new scoring
 // criterion appears in the UI instead of vanishing silently.
@@ -18,32 +21,39 @@ export default function ScoreDisplay({ score, breakdown }) {
   const entries = Object.entries(breakdown);
 
   return (
-    <section className="score-display" aria-labelledby="score-heading">
-      <h3 id="score-heading">Engagement score</h3>
+    <Card aria-labelledby="score-heading">
+      <CardHeader>
+        <CardTitle id="score-heading" className="text-lg">Engagement score</CardTitle>
+        {/* Deliberately NOT rendered as "x / 10" or a percentage bar: the score
+            has no upper bound. See the tutorial's scope notes. */}
+        <p className="text-3xl font-bold">{score}</p>
+      </CardHeader>
 
-      {/* Deliberately NOT rendered as "x / 10" or a percentage bar: the score
-          has no upper bound. See the tutorial's scope notes. */}
-      <p className="score-value">{score}</p>
-
-      <table className="score-breakdown">
-        <caption>How this score was reached</caption>
-        <thead>
-          <tr>
-            <th scope="col">Criterion</th>
-            <th scope="col">Points</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map(([key, points]) => (
-            <tr key={key}>
-              <th scope="row">{CRITERION_LABELS[key] ?? key}</th>
-              <td className={points < 0 ? "points-negative" : "points-positive"}>
-                {formatPoints(points)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+      <CardContent>
+        <Table>
+          <caption className="mb-2 text-left text-xs text-muted-foreground">
+            How this score was reached
+          </caption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Criterion</TableHead>
+              <TableHead>Points</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map(([key, points]) => (
+              <TableRow key={key}>
+                <TableHead scope="row" className="font-medium text-foreground">
+                  {CRITERION_LABELS[key] ?? key}
+                </TableHead>
+                <TableCell className={points < 0 ? 'text-destructive' : 'text-success'}>
+                  {formatPoints(points)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,11 +1,16 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
 function TagList({ items, emptyText }) {
   if (!items || items.length === 0) {
-    return <p className="tag-list-empty">{emptyText}</p>;
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
   }
   return (
-    <ul className="tag-list">
+    <ul className="flex flex-wrap gap-1.5">
       {items.map((item) => (
-        <li key={item}>{item}</li>
+        <li key={item}>
+          <Badge variant="secondary">{item}</Badge>
+        </li>
       ))}
     </ul>
   );
@@ -13,41 +18,48 @@ function TagList({ items, emptyText }) {
 
 export default function MemberProfileCard({ member }) {
   return (
-    <article className="member-card">
-      <header>
-        <h2>{member.name}</h2>
-        <p className="member-meta">
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{member.name}</CardTitle>
+        <p className="text-sm text-muted-foreground">
           {member.year} · {member.specialty}
         </p>
-        <i>Joined: {member.join_date}</i>
-      </header>
+        <p className="text-xs italic text-muted-foreground">Joined: {member.join_date}</p>
+      </CardHeader>
 
-      <dl className="member-facts">
-        <dt>Events attended</dt>
-        <dd>{member.events_attended}</dd>
+      <CardContent className="space-y-6">
+        <dl className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Events attended</dt>
+            <dd className="font-medium">{member.events_attended}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Committee roles</dt>
+            <dd className="font-medium">{member.committee_roles}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Travel Grant applications</dt>
+            <dd className="font-medium">{member.travel_grant_applications}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Joined</dt>
+            <dd className="font-medium">{member.join_date}</dd>
+          </div>
+        </dl>
 
-        <dt>Committee roles</dt>
-        <dd>{member.committee_roles}</dd>
+        <section>
+          <h3 className="mb-2 text-sm font-semibold">Certifications</h3>
+          <TagList
+            items={member.certifications}
+            emptyText="No certifications recorded."
+          />
+        </section>
 
-        <dt>Travel Grant applications</dt>
-        <dd>{member.travel_grant_applications}</dd>
-
-        <dt>Joined</dt>
-        <dd>{member.join_date}</dd>
-      </dl>
-
-      <section>
-        <h3>Certifications</h3>
-        <TagList
-          items={member.certifications}
-          emptyText="No certifications recorded."
-        />
-      </section>
-
-      <section>
-        <h3>Skills</h3>
-        <TagList items={member.skills} emptyText="No skills recorded." />
-      </section>
-    </article>
+        <section>
+          <h3 className="mb-2 text-sm font-semibold">Skills</h3>
+          <TagList items={member.skills} emptyText="No skills recorded." />
+        </section>
+      </CardContent>
+    </Card>
   );
 }

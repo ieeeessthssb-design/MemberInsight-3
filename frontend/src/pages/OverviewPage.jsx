@@ -6,6 +6,7 @@ import AsyncSection from "../components/AsyncSection.jsx";
 import StatCard from "../components/StatCard.jsx";
 import CategoryChart from "../components/CategoryChart.jsx";
 import MemberTrendSection from "../components/MemberTrendSection.jsx";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 function isOverviewEmpty(data) {
   return data.total_members === 0;
@@ -20,7 +21,7 @@ function Totals() {
       emptyMessage="No members recorded yet."
     >
       {(data) => (
-        <div className="stat-row">
+        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard label="Total members" value={data.total_members} />
           <StatCard label="Active members" value={data.active_members} />
           <StatCard label="Inactive members" value={data.inactive_members} />
@@ -34,9 +35,16 @@ function Totals() {
 function MemberSearchSection() {
   const state = useApi(({ signal }) => getMembers({ signal }), []);
   return (
-    <AsyncSection state={state} emptyMessage="No members recorded yet.">
-      {(data) => <MemberSearch members={data} />}
-    </AsyncSection>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-semibold">Member search</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <AsyncSection state={state} emptyMessage="No members recorded yet.">
+          {(data) => <MemberSearch members={data} />}
+        </AsyncSection>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -62,12 +70,12 @@ function BySpecialtyChart() {
 
 export default function OverviewPage() {
   return (
-    <section aria-labelledby="overview-heading">
-      <h2 id="overview-heading">Overview</h2>
+    <section aria-labelledby="overview-heading" className="space-y-6">
+      <h2 id="overview-heading" className="text-2xl font-bold">Overview</h2>
       <Totals />
       <MemberSearchSection />
       <MemberTrendSection />
-      <div className="chart-row">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ByYearChart />
         <BySpecialtyChart />
       </div>

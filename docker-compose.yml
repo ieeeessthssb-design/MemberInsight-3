@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: user01
-      POSTGRES_PASSWORD: memberinsight_user***
+      POSTGRES_PASSWORD: devpassword123
       POSTGRES_DB: memberinsight_db
     ports:
       - "${DB_PORT:-5432}:5432"

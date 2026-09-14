@@ -22,6 +22,17 @@ def _member_to_out(member: models.Member) -> schemas.MemberOut:
             for col in models.Member.__table__.columns}
     data["certifications"] = _to_list(member.certifications)
     data["skills"] = _to_list(member.skills)
+
+    result = compute_engagement_score(
+        events_attended=member.events_attended,
+        committee_roles=member.committee_roles,
+        certifications=member.certifications,
+        travel_grant_applications=member.travel_grant_applications,
+        join_date=member.join_date,
+        last_activity_date=member.last_activity_date,
+    )
+    data["engagement_score"] = result.final_score
+
     return schemas.MemberOut.model_validate(data)
 
 

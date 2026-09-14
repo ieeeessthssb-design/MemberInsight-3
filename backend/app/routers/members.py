@@ -15,6 +15,17 @@ def _to_list(text: str | None) -> list[str]:
     return [item.strip() for item in text.split(";") if item.strip()]
 
 
+def _score(member: models.Member):
+    return compute_engagement_score(
+        events_attended=member.events_attended,
+        committee_roles=member.committee_roles,
+        certifications=member.certifications,
+        travel_grant_applications=member.travel_grant_applications,
+        join_date=member.join_date,
+        last_activity_date=member.last_activity_date,
+    )
+
+
 def _member_to_out(member: models.Member) -> schemas.MemberOut:
     """Le stockage garde certifications/skills en texte separe par ';'.
     On les convertit en listes AVANT la validation, sinon Pydantic rejette
@@ -23,6 +34,7 @@ def _member_to_out(member: models.Member) -> schemas.MemberOut:
             for col in models.Member.__table__.columns}
     data["certifications"] = _to_list(member.certifications)
     data["skills"] = _to_list(member.skills)
+    data["engagement_score"] = _score(member).final_score
     return schemas.MemberOut.model_validate(data)
 
 
@@ -51,14 +63,7 @@ def get_member_score(member_id: int, db: Session = Depends(get_db), current_user
     if member is None:
         raise HTTPException(status_code=404, detail="Member not found")
 
-    result = compute_engagement_score(
-        events_attended=member.events_attended,
-        committee_roles=member.committee_roles,
-        certifications=member.certifications,
-        travel_grant_applications=member.travel_grant_applications,
-        join_date=member.join_date,
-        last_activity_date=member.last_activity_date,
-    )
+    result = _score(member)
     return schemas.MemberScoreOut(
         member_id=member.member_id,
         score=result.final_score,

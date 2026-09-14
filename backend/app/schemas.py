@@ -57,6 +57,9 @@ class MemberOut(BaseModel):
     travel_grant_applications: int
     last_activity_date: datetime.date | None
     skills: List[str]
+    # Same value GET /members/{id}/score returns as `score`; included here so the
+    # search UI can filter by engagement without one request per member.
+    engagement_score: float
 
 
 class ScoreBreakdown(BaseModel):

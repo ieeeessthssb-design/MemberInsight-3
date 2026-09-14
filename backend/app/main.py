@@ -1,4 +1,10 @@
+<<<<<<< Updated upstream
 from app.routers import members, stats
+=======
+from app.routers import members, stats, auth, reports  
+from app.database import engine, Base
+from app.seed import seed_members
+>>>>>>> Stashed changes
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -47,3 +53,8 @@ def health_check_db(db: Session = Depends(get_db)):
 # Include routers for members and stats
 app.include_router(members.router)
 app.include_router(stats.router)
+<<<<<<< Updated upstream
+=======
+app.include_router(auth.router)
+app.include_router(reports.router)
+>>>>>>> Stashed changes

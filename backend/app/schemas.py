@@ -57,6 +57,7 @@ class MemberOut(BaseModel):
     travel_grant_applications: int
     last_activity_date: datetime.date | None
     skills: List[str]
+    engagement_score: float
 
 
 class ScoreBreakdown(BaseModel):

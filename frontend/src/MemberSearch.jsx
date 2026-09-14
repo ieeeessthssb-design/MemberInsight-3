@@ -1,9 +1,10 @@
-import { useState, useMemo } from "react";
+﻿import { useState, useMemo } from "react";
 import {
   searchMembers,
   getUniqueFieldValues,
   ENGAGEMENT_LEVELS,
 } from "./memberSearch.js";
+import { buildCsvContent, buildExportFilename, downloadCsv } from "./csvExport.js";
 
 export default function MemberSearch({ members }) {
   const [text, setText] = useState("");
@@ -13,9 +14,6 @@ export default function MemberSearch({ members }) {
   const [scoreMin, setScoreMin] = useState("");
   const [scoreMax, setScoreMax] = useState("");
 
-  // Options are read from whichever members are actually loaded, not
-  // hardcoded — the DB Schema doc never gives a closed list for
-  // either field ("1st/2nd/3rd year etc.", "CS, EE, etc.").
   const yearOptions = useMemo(() => getUniqueFieldValues(members, "year"), [members]);
   const specialtyOptions = useMemo(
     () => getUniqueFieldValues(members, "specialty"),
@@ -35,8 +33,6 @@ export default function MemberSearch({ members }) {
     [members, text, engagementLevel, year, specialty, scoreMin, scoreMax]
   );
 
-  // A min above a max can never match anything. Rather than let the
-  // officer stare at a silent zero-result list, say so directly.
   const scoreRangeInvalid =
     scoreMin !== "" && scoreMax !== "" && Number(scoreMin) > Number(scoreMax);
 
@@ -55,6 +51,11 @@ export default function MemberSearch({ members }) {
     setSpecialty(null);
     setScoreMin("");
     setScoreMax("");
+  }
+
+  function handleExportCsv() {
+    const csvContent = buildCsvContent(results);
+    downloadCsv(buildExportFilename(), csvContent);
   }
 
   return (
@@ -135,15 +136,19 @@ export default function MemberSearch({ members }) {
       )}
 
       {scoreRangeInvalid && (
-        <p role="alert">Min score is greater than max score — no members can match.</p>
+        <p role="alert">Min score is greater than max score, no members can match.</p>
       )}
 
       <p>{results.length} member(s) found</p>
 
+      <button type="button" onClick={handleExportCsv} disabled={results.length === 0}>
+        Export CSV
+      </button>
+
       <ul>
         {results.map((member) => (
           <li key={member.member_id}>
-            {member.name} — {member.specialty}, {member.year}
+            {member.name}, {member.specialty}, {member.year}
           </li>
         ))}
       </ul>

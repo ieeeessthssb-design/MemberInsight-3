@@ -174,3 +174,42 @@ def test_protected_route_rejects_non_officer(anon_client, path):
 def test_protected_route_allows_officer(client, path):
     resp = client.get(path)
     assert resp.status_code == 200, resp.text
+
+
+# --- F-B7: signup requires a shared officer code, and fails closed ----------
+
+def test_signup_disabled_when_code_unset(anon_client, monkeypatch):
+    """With no OFFICER_SIGNUP_CODE configured, signup is disabled (503) — a
+    misconfigured deployment must not silently allow open account creation."""
+    monkeypatch.delenv("OFFICER_SIGNUP_CODE", raising=False)
+    resp = anon_client.post("/auth/signup", json={
+        "email": "chair@ieee-essths-fake.tn",
+        "password": "ReviewPass123",
+        "signup_code": "anything",
+    })
+    assert resp.status_code == 503, resp.text
+
+
+def test_signup_rejects_wrong_code(anon_client, monkeypatch):
+    monkeypatch.setenv("OFFICER_SIGNUP_CODE", "the-real-code")
+    resp = anon_client.post("/auth/signup", json={
+        "email": "chair@ieee-essths-fake.tn",
+        "password": "ReviewPass123",
+        "signup_code": "wrong-code",
+    })
+    assert resp.status_code == 403, resp.text
+    assert "signup code" in resp.json()["detail"].lower()
+
+
+def test_signup_correct_code_passes_gate_then_checks_allowlist(anon_client, monkeypatch):
+    """A correct code must get past the code gate; a non-allowlisted email is
+    then rejected by the officer check (403) *before* any account is created,
+    so this proves the gate opens without writing to the database."""
+    monkeypatch.setenv("OFFICER_SIGNUP_CODE", "the-real-code")
+    resp = anon_client.post("/auth/signup", json={
+        "email": "stranger@nowhere.example",
+        "password": "ReviewPass123",
+        "signup_code": "the-real-code",
+    })
+    assert resp.status_code == 403, resp.text
+    assert "officer" in resp.json()["detail"].lower()

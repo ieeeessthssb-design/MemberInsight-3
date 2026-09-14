@@ -59,6 +59,10 @@ function SignupPage({ onSwitchToLogin }) {
               Password <span className="font-normal text-muted-foreground">(min 8 characters)</span>
             </Label>
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+            <Label className="mb-1.5 mt-3.5">
+              Signup code <span className="font-normal text-muted-foreground">(ask your team lead)</span>
+            </Label>
+            <Input type="password" value={signupCode} onChange={(e) => setSignupCode(e.target.value)} required />
             <Button type="submit" className="mt-5 w-full">Sign up</Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Already have an account?{' '}

@@ -215,7 +215,7 @@ npm install        # first time only
 npm run dev
 ```
 
-The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration. Create an account on the sign-up page with one of the officer addresses listed in `backend/app/data/officers_seed.json`.
+The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration. Create an account on the sign-up page with one of the officer addresses listed in `backend/app/data/officers_seed.json` plus the `OFFICER_SIGNUP_CODE` you set in `.env` (see [Secrets & local config](#secrets--local-config)).
 
 ### Everyday startup
 
@@ -334,6 +334,7 @@ DB_PORT=5432
 POSTGRES_PASSWORD=devpassword123
 DATABASE_URL=postgresql://user01:devpassword123@localhost:5432/memberinsight_db
 SECRET_KEY=<generate your own, see below>
+OFFICER_SIGNUP_CODE=<pick one, share it among officers>
 ```
 
 If something else (for example a native PostgreSQL install) already owns port
@@ -354,6 +355,14 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 The backend refuses to start if `DATABASE_URL` or `SECRET_KEY` is missing,
 rather than silently falling back to an insecure default.
+
+`OFFICER_SIGNUP_CODE` is a shared code the sign-up page requires in addition to
+an allowlisted officer email. The officer email list is committed to the repo,
+so it is not proof of identity on its own — the code is the second factor,
+shared among officers out of band. **Left empty, account creation is disabled**
+(fail closed), so a misconfigured deployment cannot silently allow open signup.
+For local testing without signup, create an account directly with
+`python scripts/create_test_officer.py`.
 
 > Note: write `backend/requirements.txt` as UTF-8. PowerShell's
 > `pip freeze > requirements.txt` emits UTF-16, which some tooling can't read.

@@ -1,5 +1,8 @@
+import { daysBetween } from './dateUtils';
 
-import { semestersBetween, monthsSince } from './dateUtils';
+// Mirrors backend/app/scoring.py so the dashboard and the API agree.
+export const INACTIVITY_THRESHOLD_DAYS = 90;
+const SEMESTER_LENGTH_DAYS = 182;
 
 export function calculateEngagementScore(member, referenceDate = new Date()) {
   let score = 0;
@@ -8,13 +11,12 @@ export function calculateEngagementScore(member, referenceDate = new Date()) {
   score += member.committeeRoles * 2;
   score += member.certifications.length * 1.5;
   score += member.travelGrantApplications * 1;
-  score += semestersBetween(member.joinDate, referenceDate) * 0.5;
+  score += Math.max(0, Math.floor(daysBetween(member.joinDate, referenceDate) / SEMESTER_LENGTH_DAYS)) * 0.5;
 
-  const inactiveMonths = monthsSince(member.lastActivityDate, referenceDate);
-  if (inactiveMonths > 3) {
+  if (member.lastActivityDate && daysBetween(member.lastActivityDate, referenceDate) > INACTIVITY_THRESHOLD_DAYS) {
     score -= 1;
   }
 
-  
-  return Math.max(0, Math.min(10, Math.round(score * 10) / 10));
+  // Floored at 0, no ceiling — same as the API.
+  return Math.max(0, score);
 }

@@ -1,50 +1,52 @@
-import { useState } from 'react';
-import './App.css';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import AppLayout from './components/AppLayout';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DashboardOverview from './pages/DashboardOverview';
 import MembersPage from './pages/MembersPage';
+import MemberProfilePage from './pages/MemberProfilePage';
 
-function AppContent() {
-  const { isAuthenticated, logout } = useAuth();
-  const [authView, setAuthView] = useState('login');
-  const [page, setPage] = useState('overview');
-
+function RequireAuth() {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
   if (!isAuthenticated) {
-    return authView === 'login'
-      ? <LoginPage onSwitchToSignup={() => setAuthView('signup')} />
-      : <SignupPage onSwitchToLogin={() => setAuthView('login')} />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
+  return <Outlet />;
+}
 
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-logo">Member<span>Insight</span></div>
-        <div className="sidebar-section-label">Menu</div>
-        <nav className="sidebar-nav">
-          <div className={`sidebar-item ${page === 'overview' ? 'active' : ''}`} onClick={() => setPage('overview')}>📊 Overview</div>
-          <div className={`sidebar-item ${page === 'members' ? 'active' : ''}`} onClick={() => setPage('members')}>👥 Members</div>
-        </nav>
-        <div className="sidebar-item" style={{ marginTop: 'auto', cursor: 'pointer' }} onClick={logout}>🚪 Log out</div>
-      </aside>
-      <div className="main-area">
-        <div className="topbar">
-          <input className="topbar-search" placeholder="Search members..." disabled />
-          <span className="officer-pill">Officer view</span>
-        </div>
-        <div className="main-content">
-          {page === 'overview' ? <DashboardOverview /> : <MembersPage />}
-        </div>
-      </div>
-    </div>
-  );
+// Signed-in officers have no business on /login or /signup; send them back
+// to where RequireAuth bounced them from, or the overview.
+function GuestOnly() {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  if (isAuthenticated) {
+    return <Navigate to={location.state?.from?.pathname ?? '/overview'} replace />;
+  }
+  return <Outlet />;
 }
 
 function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <BrowserRouter>
+        <Routes>
+          <Route element={<GuestOnly />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+          </Route>
+          <Route element={<RequireAuth />}>
+            <Route element={<AppLayout />}>
+              <Route index element={<Navigate to="/overview" replace />} />
+              <Route path="/overview" element={<DashboardOverview />} />
+              <Route path="/members" element={<MembersPage />} />
+              <Route path="/members/:id" element={<MemberProfilePage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/overview" replace />} />
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }

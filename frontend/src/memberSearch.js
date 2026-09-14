@@ -1,11 +1,11 @@
-// Engagement-level buckets, derived from the 0-10 scale in the
-// "Engagement Score Formula" doc. There was no existing bucket
-// definition in the project docs, so these thresholds are a new
-// design decision made for this ticket — flag it in the PFE report.
+// Engagement-level buckets. There was no existing bucket definition in the
+// project docs, so these thresholds are a new design decision made for this
+// ticket — flag it in the PFE report. The backend floors the score at 0 but
+// sets no ceiling, so "high" is open-ended.
 export const ENGAGEMENT_LEVELS = [
   { id: "low", label: "Low (0–3.9)", min: 0 },
   { id: "medium", label: "Medium (4–6.9)", min: 4 },
-  { id: "high", label: "High (7–10)", min: 7 },
+  { id: "high", label: "High (7+)", min: 7 },
 ];
 
 const LEVELS_BY_THRESHOLD_DESC = [...ENGAGEMENT_LEVELS].sort((a, b) => b.min - a.min);

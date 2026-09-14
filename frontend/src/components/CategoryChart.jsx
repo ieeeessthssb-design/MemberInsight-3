@@ -1,16 +1,15 @@
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import {
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
 
-const COLORS = ["#4c6ef5", "#12b886", "#f59f00", "#e64980", "#7048e8", "#15aabf"];
+const PALETTE_SIZE = 5;
+const chartColor = (index) => `var(--chart-${(index % PALETTE_SIZE) + 1})`;
 
 // data: [{ label, count, percentage }] — the shared shape returned by
 // /stats/by-year, /stats/by-specialty and /stats/skills. One component covers
@@ -22,70 +21,101 @@ const COLORS = ["#4c6ef5", "#12b886", "#f59f00", "#e64980", "#7048e8", "#15aabf"
 export default function CategoryChart({
   data,
   type = "bar",
-  title,
   horizontal = false,
-  height = 280,
   valueLabel = "Count",
   labelAxisWidth = 150,
+  className,
 }) {
+  // Keyed by category label so the legend and tooltip can resolve names.
+  const config = {
+    count: { label: valueLabel, color: chartColor(0) },
+    ...Object.fromEntries(data.map((entry) => [entry.label, { label: entry.label }])),
+  };
+
+  const tooltip = (
+    <ChartTooltip
+      content={
+        <ChartTooltipContent
+          nameKey={type === "pie" ? "label" : undefined}
+          hideLabel={type === "pie"}
+          formatter={(value, _name, item) => (
+            <div className="flex w-full items-center justify-between gap-4">
+              <span className="text-muted-foreground">
+                {type === "pie" ? item.payload.label : valueLabel}
+              </span>
+              <span className="font-mono font-medium tabular-nums text-foreground">
+                {item.payload.percentage != null
+                  ? `${value} (${item.payload.percentage}%)`
+                  : value}
+              </span>
+            </div>
+          )}
+        />
+      }
+    />
+  );
+
   return (
-    <figure className="category-chart">
-      {title && <figcaption>{title}</figcaption>}
-      <ResponsiveContainer width="100%" height={height}>
-        {type === "pie" ? (
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="count"
-              nameKey="label"
-              cx="50%"
-              cy="50%"
-              outerRadius={100}
-              isAnimationActive={false}
-              label={(entry) => `${entry.label} (${entry.percentage}%)`}
-            >
-              {data.map((entry, index) => (
-                <Cell key={entry.label} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value, _name, props) => [
-                `${value} (${props.payload.percentage}%)`,
-                props.payload.label,
-              ]}
-            />
-          </PieChart>
-        ) : (
-          // Recharts' `layout="vertical"` means the CATEGORY axis is vertical,
-          // i.e. the bars run horizontally. The naming reads backwards; this is
-          // the horizontal-bar case.
-          <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"}>
-            {horizontal ? (
-              <>
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  width={labelAxisWidth}
-                  interval={0}
-                />
-              </>
-            ) : (
-              <>
-                <XAxis dataKey="label" />
-                <YAxis allowDecimals={false} />
-              </>
-            )}
-            <Tooltip
-              formatter={(value, _name, props) => [
-                `${value} (${props.payload.percentage}%)`,
-                valueLabel,
-              ]}
-            />
-            <Bar dataKey="count" fill={COLORS[0]} isAnimationActive={false} />
-          </BarChart>
-        )}
-      </ResponsiveContainer>
-    </figure>
+    <ChartContainer config={config} className={cn("aspect-auto h-72 w-full", className)}>
+      {type === "pie" ? (
+        <PieChart>
+          {tooltip}
+          <Pie
+            data={data}
+            dataKey="count"
+            nameKey="label"
+            innerRadius="55%"
+            outerRadius="85%"
+            paddingAngle={2}
+            isAnimationActive={false}
+          >
+            {data.map((entry, index) => (
+              <Cell key={entry.label} fill={chartColor(index)} />
+            ))}
+          </Pie>
+          <ChartLegend content={<ChartLegendContent nameKey="label" className="flex-wrap" />} />
+        </PieChart>
+      ) : (
+        // Recharts' `layout="vertical"` means the CATEGORY axis is vertical,
+        // i.e. the bars run horizontally. The naming reads backwards; this is
+        // the horizontal-bar case.
+        <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"}>
+          <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
+          {horizontal ? (
+            <>
+              <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
+              <YAxis
+                type="category"
+                dataKey="label"
+                width={labelAxisWidth}
+                interval={0}
+                tickLine={false}
+                axisLine={false}
+              />
+            </>
+          ) : (
+            <>
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                interval={0}
+                angle={-25}
+                textAnchor="end"
+                height={60}
+              />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
+            </>
+          )}
+          {tooltip}
+          <Bar
+            dataKey="count"
+            fill="var(--color-count)"
+            radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]}
+            isAnimationActive={false}
+          />
+        </BarChart>
+      )}
+    </ChartContainer>
   );
 }

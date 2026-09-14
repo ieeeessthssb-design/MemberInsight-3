@@ -1,12 +1,17 @@
 
-import { calculateEngagementScore } from './engagementScore';
+import { daysBetween } from './dateUtils';
+import { calculateEngagementScore, INACTIVITY_THRESHOLD_DAYS } from './engagementScore';
 
-export function getMemberTotals(members) {
+// "Active" means activity within the inactivity window — the same rule
+// GET /stats/overview uses.
+export function getMemberTotals(members, referenceDate = new Date()) {
   if (!members || !Array.isArray(members)) {
     return { total: 0, active: 0, inactive: 0 };
   }
   const total = members.length;
-  const active = members.filter(m => m.active).length;
+  const active = members.filter(
+    (m) => m.lastActivityDate && daysBetween(m.lastActivityDate, referenceDate) <= INACTIVITY_THRESHOLD_DAYS
+  ).length;
   const inactive = total - active;
   return { total, active, inactive };
 }

@@ -1,64 +1,63 @@
 // src/components/TrendChart.jsx
+import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import {
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-  ResponsiveContainer,
-} from "recharts";
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 import { formatMonth } from "../lib/months.js";
 
-const JOINED_COLOR = "#12b886";
-const CUMULATIVE_COLOR = "#4c6ef5";
+const chartConfig = {
+  joined: { label: "New joins", color: "var(--chart-2)" },
+  cumulative: { label: "Total members", color: "var(--chart-1)" },
+};
 
 // data: [{ month, joined, cumulative }] from /stats/monthly-trend.
 // Two series on two axes: `joined` is a small per-month count, `cumulative` is
 // a large running total. Sharing one axis would flatten `joined` into the
 // baseline.
-export default function TrendChart({ data, title }) {
+export default function TrendChart({ data }) {
   return (
-    <figure className="trend-chart">
-      {title && <figcaption>{title}</figcaption>}
-      <ResponsiveContainer width="100%" height={320}>
-        <ComposedChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="month" tickFormatter={formatMonth} />
-          <YAxis
-            yAxisId="left"
-            allowDecimals={false}
-            label={{ value: "Total members", angle: -90, position: "insideLeft" }}
-          />
-          <YAxis
-            yAxisId="right"
-            orientation="right"
-            allowDecimals={false}
-            label={{ value: "New joins", angle: 90, position: "insideRight" }}
-          />
-          <Tooltip labelFormatter={formatMonth} />
-          <Legend />
-          <Bar
-            yAxisId="right"
-            dataKey="joined"
-            name="New joins"
-            fill={JOINED_COLOR}
-            isAnimationActive={false}
-          />
-          <Line
-            yAxisId="left"
-            type="monotone"
-            dataKey="cumulative"
-            name="Total members"
-            stroke={CUMULATIVE_COLOR}
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </figure>
+    <ChartContainer config={chartConfig} className="aspect-auto h-80 w-full">
+      <ComposedChart data={data}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="month" tickFormatter={formatMonth} tickLine={false} axisLine={false} />
+        <YAxis
+          yAxisId="left"
+          allowDecimals={false}
+          tickLine={false}
+          axisLine={false}
+          label={{ value: "Total members", angle: -90, position: "insideLeft" }}
+        />
+        <YAxis
+          yAxisId="right"
+          orientation="right"
+          allowDecimals={false}
+          tickLine={false}
+          axisLine={false}
+          label={{ value: "New joins", angle: 90, position: "insideRight" }}
+        />
+        <ChartTooltip content={<ChartTooltipContent labelFormatter={formatMonth} />} />
+        <ChartLegend content={<ChartLegendContent />} />
+        <Bar
+          yAxisId="right"
+          dataKey="joined"
+          fill="var(--color-joined)"
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={false}
+        />
+        <Line
+          yAxisId="left"
+          type="monotone"
+          dataKey="cumulative"
+          stroke="var(--color-cumulative)"
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
+    </ChartContainer>
   );
 }

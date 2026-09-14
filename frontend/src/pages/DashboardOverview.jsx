@@ -1,4 +1,6 @@
-import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Activity, Gauge, Users } from 'lucide-react';
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import members from '../data/members';
 import {
   getMemberTotals,
@@ -8,18 +10,26 @@ import {
   getMemberGrowthOverTime,
   getAverageEngagementScore,
 } from '../utils/aggregations';
+import CategoryChart from '../components/CategoryChart';
+import MemberSearchSection from '../components/MemberSearchSection';
+import MemberTrendSection from '../components/MemberTrendSection';
+import PageHeader from '../components/PageHeader';
+import SectionCard from '../components/SectionCard';
+import StatCard from '../components/StatCard';
 
-const CHART_COLORS = ['#465FFF', '#12B76A', '#F79009', '#7A5AF8', '#F04438', '#667085'];
+const growthConfig = {
+  members: { label: 'Members', color: 'var(--chart-2)' },
+};
 
-function StatCard({ badgeClass, icon, label, value, context }) {
-  return (
-    <div className="stat-card">
-      <div className={`stat-icon-badge ${badgeClass}`}>{icon}</div>
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-      {context && <div className="stat-context">{context}</div>}
-    </div>
-  );
+// The aggregations return [{ name, value }]; CategoryChart takes the API's
+// [{ label, count, percentage }] shape.
+function toCategoryData(rows) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  return rows.map(({ name, value }) => ({
+    label: name,
+    count: value,
+    percentage: total ? Math.round((value / total) * 100) : 0,
+  }));
 }
 
 function DashboardOverview() {
@@ -29,92 +39,69 @@ function DashboardOverview() {
   const topSkills = getTopSkills(members, 8);
   const growth = getMemberGrowthOverTime(members);
   const avgScore = getAverageEngagementScore(members);
+  const activeShare = total ? Math.round((active / total) * 100) : 0;
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-logo">Member<span>Insight</span></div>
-        <div className="sidebar-section-label">Menu</div>
-        <nav className="sidebar-nav">
-          <div className="sidebar-item active">📊 Overview</div>
-          <div className="sidebar-item">👥 Members</div>
-          <div className="sidebar-item">🔍 Search</div>
-        </nav>
-      </aside>
+    <div className="space-y-6">
+      <PageHeader title="Branch Overview" description="IEEE ESSTHS — member analytics" />
 
-      <div className="main-area">
-        <div className="topbar">
-          <input className="topbar-search" placeholder="Search members..." disabled />
-          <span className="officer-pill">Officer view</span>
-        </div>
-
-        <div className="main-content">
-          <div className="page-title">Branch Overview</div>
-          <div className="page-subtitle">IEEE ESSTHS — member analytics</div>
-
-          <div className="stat-row">
-            <StatCard badgeClass="brand" icon="👥" label="Total members" value={total} context={`${byYear.length} class years`} />
-            <StatCard badgeClass="success" icon="" label="Active this quarter" value={active} context={`${Math.round((active / total) * 100)}% of total`} />
-            <StatCard badgeClass="purple" icon="" label="Avg. engagement" value={`${avgScore}/10`} context="branch-wide average" />
-          </div>
-
-          <div className="chart-grid">
-            <div className="chart-panel">
-              <h3>Members by year</h3>
-              <p className="chart-panel-subtitle">Class distribution</p>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={byYear} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                    {byYear.map((entry, i) => <Cell key={entry.name} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="chart-panel">
-              <h3>Members by specialty</h3>
-              <p className="chart-panel-subtitle">Program distribution</p>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={bySpecialty} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                    {bySpecialty.map((entry, i) => <Cell key={entry.name} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="chart-panel">
-            <h3>Top skills across the branch</h3>
-            <p className="chart-panel-subtitle">Most common member skills</p>
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={topSkills}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} angle={-25} textAnchor="end" interval={0} height={60} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#465FFF" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="chart-panel">
-            <h3>Member growth over time</h3>
-            <p className="chart-panel-subtitle">Cumulative members by join month</p>
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={growth}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="members" stroke="#12B76A" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard
+          icon={Users}
+          label="Total members"
+          value={total}
+          context={`${byYear.length} class years`}
+        />
+        <StatCard
+          icon={Activity}
+          tone="success"
+          label="Active in the last 90 days"
+          value={active}
+          context={`${activeShare}% of total`}
+        />
+        <StatCard
+          icon={Gauge}
+          tone="purple"
+          label="Avg. engagement"
+          value={avgScore}
+          context="branch-wide average"
+        />
       </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <SectionCard title="Members by year" description="Class distribution">
+          <CategoryChart data={toCategoryData(byYear)} type="pie" valueLabel="Members" />
+        </SectionCard>
+        <SectionCard title="Members by specialty" description="Program distribution">
+          <CategoryChart data={toCategoryData(bySpecialty)} type="pie" valueLabel="Members" />
+        </SectionCard>
+      </div>
+
+      <MemberSearchSection />
+
+      <SectionCard title="Top skills across the branch" description="Most common member skills">
+        <CategoryChart data={toCategoryData(topSkills)} valueLabel="Members" />
+      </SectionCard>
+
+      <SectionCard title="Member growth over time" description="Cumulative members by join month">
+        <ChartContainer config={growthConfig} className="aspect-auto h-64 w-full">
+          <LineChart data={growth}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} minTickGap={24} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
+            <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+            <Line
+              type="monotone"
+              dataKey="members"
+              stroke="var(--color-members)"
+              strokeWidth={2.5}
+              dot={false}
+            />
+          </LineChart>
+        </ChartContainer>
+      </SectionCard>
+
+      <MemberTrendSection />
     </div>
   );
 }

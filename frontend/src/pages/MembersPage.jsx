@@ -1,11 +1,28 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { fetchMembers } from '../api/members';
+import PageHeader from '../components/PageHeader';
+import SectionCard from '../components/SectionCard';
+
+const COLUMNS = ['Name', 'Year', 'Specialty', 'Events'];
+const SKELETON_ROWS = 6;
 
 function MembersPage() {
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [members, setMembers] = useState([]);
-  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Guard against setting state after unmount (e.g. logout mid-request).
@@ -14,8 +31,8 @@ function MembersPage() {
     fetchMembers()
       .then((res) => {
         if (cancelled) return;
-        setMembers(Array.isArray(res.data) ? res.data : []);
-        setNotice(res.message || '');
+        // GET /members returns a bare array of MemberOut.
+        setMembers(Array.isArray(res) ? res : []);
         setStatus('ready');
       })
       .catch((err) => {
@@ -29,46 +46,71 @@ function MembersPage() {
     };
   }, []);
 
+  const openMember = (id) => navigate(`/members/${id}`);
+
   return (
-    <>
-      <div className="page-title">Members</div>
-      <div className="page-subtitle">IEEE ESSTHS — branch roster</div>
+    <div className="space-y-6">
+      <PageHeader title="Members" description="IEEE ESSTHS — branch roster" />
 
-      <div className="chart-panel">
-        {status === 'loading' && <div className="table-state">Loading members…</div>}
-
-        {status === 'error' && <div className="auth-error">{error}</div>}
+      <SectionCard title="Roster" description="Select a member to open their profile">
+        {status === 'error' && (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertTitle>Could not load members</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
         {status === 'ready' && members.length === 0 && (
-          <div className="table-state">{notice || 'No members to show yet.'}</div>
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No members to show yet.
+          </p>
         )}
 
-        {status === 'ready' && members.length > 0 && (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Year</th>
-                  <th>Specialty</th>
-                  <th>Events</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((member) => (
-                  <tr key={member.id ?? member.member_id}>
-                    <td>{member.name}</td>
-                    <td>{member.year}</td>
-                    <td>{member.specialty}</td>
-                    <td>{member.events_attended ?? member.eventsAttended}</td>
-                  </tr>
+        {(status === 'loading' || members.length > 0) && (
+          <Table aria-busy={status === 'loading'}>
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map((column) => (
+                  <TableHead key={column}>{column}</TableHead>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {status === 'loading'
+                ? Array.from({ length: SKELETON_ROWS }, (_, row) => (
+                    <TableRow key={row}>
+                      {COLUMNS.map((column) => (
+                        <TableCell key={column}>
+                          <Skeleton className="h-4 w-24" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : members.map((member) => {
+                    const id = member.member_id;
+                    return (
+                      <TableRow
+                        key={id}
+                        tabIndex={0}
+                        className="cursor-pointer"
+                        onClick={() => openMember(id)}
+                        onKeyDown={(e) => e.key === 'Enter' && openMember(id)}
+                      >
+                        <TableCell className="font-medium">{member.name}</TableCell>
+                        <TableCell>{member.year}</TableCell>
+                        <TableCell>{member.specialty}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {member.events_attended}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+            </TableBody>
+          </Table>
         )}
-      </div>
-    </>
+      </SectionCard>
+    </div>
   );
 }
 

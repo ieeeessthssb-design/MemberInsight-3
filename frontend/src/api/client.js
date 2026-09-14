@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
 /** Fired when the API rejects our token, so AuthContext can drop it. */
 export const UNAUTHORIZED_EVENT = 'auth:unauthorized';

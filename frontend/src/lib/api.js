@@ -1,5 +1,6 @@
 // src/lib/api.js
 // One place that knows how to talk to the FastAPI backend.
+import { UNAUTHORIZED_EVENT } from "../api/client.js";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -41,9 +42,14 @@ export async function request(path, { signal, params } = {}) {
     }
   }
 
+  // Every /members and /stats endpoint is officer-only.
+  const headers = { Accept: "application/json" };
+  const token = localStorage.getItem("token");
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let response;
   try {
-    response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+    response = await fetch(url, { signal, headers });
   } catch (error) {
     if (error.name === "AbortError") throw error; // not a failure; the caller cancelled
     throw new ApiError({
@@ -51,6 +57,11 @@ export async function request(path, { signal, params } = {}) {
       message: "Could not reach the API. Is the backend running?",
       path,
     });
+  }
+
+  // Same contract as api/client.js: a rejected token ends the session.
+  if (response.status === 401) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
 
   if (!response.ok) {

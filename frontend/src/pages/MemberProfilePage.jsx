@@ -1,5 +1,8 @@
 // src/pages/MemberProfilePage.jsx
 import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useApi } from "../hooks/useApi.js";
 import AsyncSection from "../components/AsyncSection.jsx";
 import MemberProfileCard from "../components/MemberProfileCard.jsx";
@@ -22,10 +25,10 @@ function MemberDetails({ memberId }) {
   return (
     <AsyncSection state={state} loadingMessage="Loading member…">
       {(member) => (
-        <>
+        <div className="space-y-6">
           <MemberProfileCard member={member} />
           <RecommendationsList recommendations={recommendations} />
-        </>
+        </div>
       )}
     </AsyncSection>
   );
@@ -45,11 +48,24 @@ function MemberScore({ memberId }) {
   );
 }
 
-export default function MemberProfilePage({ memberId }) {
+export default function MemberProfilePage() {
+  const { id: memberId } = useParams();
+
   return (
-    <div className="member-profile-page">
-      <MemberDetails memberId={memberId} />
-      <MemberScore memberId={memberId} />
+    <div className="space-y-6">
+      <Button variant="ghost" size="sm" asChild>
+        <Link to="/members">
+          <ArrowLeft />
+          Back to members
+        </Link>
+      </Button>
+
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <MemberDetails memberId={memberId} />
+        </div>
+        <MemberScore memberId={memberId} />
+      </div>
     </div>
   );
 }

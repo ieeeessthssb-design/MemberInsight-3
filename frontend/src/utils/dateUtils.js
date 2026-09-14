@@ -1,15 +1,11 @@
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-
-export function semestersBetween(startDate, endDate) {
+// Whole days from `startDate` to `endDate`. Dates are compared on their
+// calendar day in UTC so a "YYYY-MM-DD" string and a local Date don't drift.
+export function daysBetween(startDate, endDate) {
   const start = new Date(startDate);
   const end = new Date(endDate);
-  const months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
-  return Math.floor(months / 6);
-}
-
-
-export function monthsSince(date, referenceDate) {
-  const d = new Date(date);
-  const ref = new Date(referenceDate);
-  return (ref.getFullYear() - d.getFullYear()) * 12 + (ref.getMonth() - d.getMonth());
+  const startDay = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.floor((endDay - startDay) / MS_PER_DAY);
 }

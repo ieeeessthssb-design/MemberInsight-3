@@ -1,50 +1,88 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { signup } from '../api/auth';
+import AuthLayout from '../components/AuthLayout';
 
-function SignupPage({ onSwitchToLogin }) {
+function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    setSubmitting(true);
     try {
       await signup(email, password);
-      setSuccess(true);
+      toast.success('Account created', { description: 'You can now sign in.' });
+      navigate('/login');
     } catch (err) {
       setError(err.message);
+      setSubmitting(false);
     }
   }
 
-  if (success) {
-    return (
-      <div className="auth-wrapper">
-        <div className="auth-card">
-          <h2>Account created</h2>
-          <p style={{ color: 'var(--color-text-muted)', marginBottom: 20 }}>You can now sign in.</p>
-          <button className="auth-button" onClick={onSwitchToLogin}>Go to sign in</button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="auth-wrapper">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <div className="sidebar-logo" style={{ marginBottom: 24 }}>Member<span>Insight</span></div>
-        <h2 style={{ fontSize: 18, marginBottom: 4 }}>Create account</h2>
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 20 }}>Officers only — check with your team lead</p>
-        {error && <div className="auth-error">{error}</div>}
-        <label className="auth-label">Email</label>
-        <input className="auth-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <label className="auth-label">Password <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>(min 8 characters)</span></label>
-        <input className="auth-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-        <button className="auth-button" type="submit">Sign up</button>
-        <p className="auth-switch">Already have an account? <span onClick={onSwitchToLogin}>Sign in</span></p>
-      </form>
-    </div>
+    <AuthLayout
+      title="Create account"
+      description="Officers only — check with your team lead"
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          <Button type="submit" className="w-full" disabled={submitting}>
+            {submitting && <Loader2 className="animate-spin" />}
+            Sign up
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link to="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </>
+      }
+    >
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      <div className="grid gap-2">
+        <Label htmlFor="signup-email">Email</Label>
+        <Input
+          id="signup-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="signup-password">
+          Password <span className="font-normal text-muted-foreground">(min 8 characters)</span>
+        </Label>
+        <Input
+          id="signup-password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={8}
+        />
+      </div>
+    </AuthLayout>
   );
 }
 

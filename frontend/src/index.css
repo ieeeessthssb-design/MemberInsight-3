@@ -1,33 +1,149 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* Brand palette mapped onto shadcn token names. Light only — the .dark block
+   exists so components that reference dark: variants stay coherent, but
+   nothing toggles it yet. */
 :root {
-  --color-bg: #F9FAFB;
-  --color-surface: #FFFFFF;
-  --color-border: #E4E7EC;
-  --color-text: #101828;
-  --color-text-muted: #667085;
-  --color-brand: #465FFF;
-  --color-brand-soft: #ECF3FF;
-  --color-success: #12B76A;
-  --color-success-soft: #ECFDF3;
-  --color-warning: #F79009;
-  --color-warning-soft: #FFFAEB;
-  --color-purple: #7A5AF8;
-  --color-purple-soft: #F4F3FF;
+  --radius: 0.75rem;
 
-  --font-body: 'Inter', sans-serif;
-  --radius: 12px;
+  --background: #F9FAFB;
+  --foreground: #101828;
+  --card: #FFFFFF;
+  --card-foreground: #101828;
+  --popover: #FFFFFF;
+  --popover-foreground: #101828;
+  --primary: #465FFF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F4F7;
+  --secondary-foreground: #344054;
+  --muted: #F2F4F7;
+  --muted-foreground: #667085;
+  --accent: #ECF3FF;
+  --accent-foreground: #465FFF;
+  --destructive: #F04438;
+  --border: #E4E7EC;
+  --input: #E4E7EC;
+  --ring: #465FFF;
+
+  --success: #12B76A;
+  --success-soft: #ECFDF3;
+  --warning: #F79009;
+  --warning-soft: #FFFAEB;
+
+  --chart-1: #465FFF;
+  --chart-2: #12B76A;
+  --chart-3: #F79009;
+  --chart-4: #7A5AF8;
+  --chart-5: #F04438;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #667085;
+  --sidebar-primary: #465FFF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #ECF3FF;
+  --sidebar-accent-foreground: #465FFF;
+  --sidebar-border: #E4E7EC;
+  --sidebar-ring: #465FFF;
 }
 
-* { box-sizing: border-box; }
+.dark {
+  --background: #0C111D;
+  --foreground: #F5F5F6;
+  --card: #161B26;
+  --card-foreground: #F5F5F6;
+  --popover: #161B26;
+  --popover-foreground: #F5F5F6;
+  --primary: #6172F3;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1F242F;
+  --secondary-foreground: #CECFD2;
+  --muted: #1F242F;
+  --muted-foreground: #94969C;
+  --accent: #1F242F;
+  --accent-foreground: #F5F5F6;
+  --destructive: #F97066;
+  --border: #333741;
+  --input: #333741;
+  --ring: #6172F3;
 
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
+  --success: #47CD89;
+  --success-soft: #053321;
+  --warning: #FDB022;
+  --warning-soft: #4E1D09;
+
+  --chart-1: #6172F3;
+  --chart-2: #47CD89;
+  --chart-3: #FDB022;
+  --chart-4: #9B8AFB;
+  --chart-5: #F97066;
+
+  --sidebar: #161B26;
+  --sidebar-foreground: #94969C;
+  --sidebar-primary: #6172F3;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1F242F;
+  --sidebar-accent-foreground: #F5F5F6;
+  --sidebar-border: #333741;
+  --sidebar-ring: #6172F3;
 }
 
-h1, h2, h3 { margin: 0; }
+@theme inline {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}

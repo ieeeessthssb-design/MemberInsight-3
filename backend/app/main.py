@@ -1,10 +1,6 @@
-<<<<<<< Updated upstream
-from app.routers import members, stats
-=======
-from app.routers import members, stats, auth, reports  
-from app.database import engine, Base
-from app.seed import seed_members
->>>>>>> Stashed changes
+from app.routers import members, stats, auth, reports, clusters
+from app.database import engine, Base, get_db
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -12,36 +8,33 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-
-# App instance 
 app = FastAPI(
     title="MemberInsight API",
     description="Analytics dashboard API for IEEE ESSTHS member data.",
     version="0.1.0",
 )
 
-# Allow the React frontend (running on a different port) to call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # the React dev server address
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+Base.metadata.create_all(bind=engine)
 
-# Root endpoint
+
 @app.get("/")
 def read_root():
     return {"message": "MemberInsight API is running.", "docs": "/docs"}
 
-# Health check endpoint
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
 
-# DB health check endpoint
+
 @app.get("/health/db")
 def health_check_db(db: Session = Depends(get_db)):
     try:
@@ -50,11 +43,9 @@ def health_check_db(db: Session = Depends(get_db)):
     except OperationalError:
         return JSONResponse(status_code=503, content={"status": "error"})
 
-# Include routers for members and stats
+
 app.include_router(members.router)
 app.include_router(stats.router)
-<<<<<<< Updated upstream
-=======
 app.include_router(auth.router)
 app.include_router(reports.router)
->>>>>>> Stashed changes
+app.include_router(clusters.router)

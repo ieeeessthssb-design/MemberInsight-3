@@ -1,6 +1,20 @@
 from sqlalchemy import Boolean, Column, Date, Float, Integer, String
 from .database import Base
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import relationship
 
+
+class ActivityLogEntry(Base):
+    __tablename__ = "activity_log"
+
+    id = Column(Integer, primary_key=True)
+    member_id = Column(Integer, ForeignKey("members.member_id"), nullable=False)
+    activity_type = Column(String(30), nullable=False)  # "event" | "certification" | "grant_application"
+    name = Column(String(200), nullable=False)
+    date = Column(Date, nullable=False)
+    status = Column(String(20), nullable=True)  # only used for grant_application
+
+    member = relationship("Member", backref="activity_log")
 
 class User(Base):
     __tablename__ = "users"

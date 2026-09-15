@@ -24,6 +24,7 @@ def _configured_signup_code() -> str:
     misconfigured deployment fails closed rather than reopening open signup."""
     return (os.getenv("OFFICER_SIGNUP_CODE") or "").strip()
 
+
 # Throttle password guessing. The officer allowlist is a handful of known
 # addresses, so the search space is small enough to brute force otherwise.
 # NOTE: in-process state — it resets on restart and is not shared across
@@ -50,18 +51,15 @@ def load_officer_positions() -> dict[str, str]:
 def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
     configured_code = _configured_signup_code()
     if not configured_code:
-        # Fail closed: without a configured code, no account can be created.
         raise HTTPException(
             status_code=503,
             detail="Account creation is disabled. Ask an officer to set the signup code.",
         )
-    # Constant-time compare so the code cannot be guessed by timing.
     if not secrets.compare_digest(user.signup_code.strip(), configured_code):
         raise HTTPException(status_code=403, detail="Invalid signup code.")
 
     officer_positions = load_officer_positions()
-    # schemas.NormalizedEmail has already lowercased and stripped this.
-    email = user.email
+    email = user.email  # already lowercased/stripped by schemas.NormalizedEmail
 
     if email not in officer_positions:
         raise HTTPException(

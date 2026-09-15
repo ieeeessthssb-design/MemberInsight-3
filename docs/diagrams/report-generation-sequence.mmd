@@ -1,0 +1,22 @@
+%% Sequence diagram — PDF report generation, AS IMPLEMENTED (verified live:
+%% GET /reports/monthly?year=2026&month=6 returned 200, application/pdf,
+%% a 2946-byte file, on 2026-09-15).
+%% Caption: request through data assembly, rendering and delivery — and the
+%% confirmed defect that this path never touches the real member data.
+sequenceDiagram
+    actor O as Officer
+    participant FE as (no UI wired to this — tested via direct HTTP call)
+    participant API as FastAPI /reports router
+    participant Mock as mock_members.MOCK_MEMBERS
+    participant RL as ReportLab (reports.py)
+
+    O->>API: GET /reports/monthly?year=2026&month=6\n(Authorization: Bearer <officer token>)
+    API->>API: require_officer dependency
+    API->>Mock: _get_members() — "TODO: replace with the real\nmember data source once available"
+    Mock-->>API: hardcoded list containing ONE fake member\n("Yassine Trabelsi", id "a1b2c3d4-0001")
+    API->>RL: build_monthly_report_pdf(mock_members, year, month)
+    RL->>RL: compute_monthly_stats() — counts, by_year,\nby_specialty, engagement_levels, top_skills\nover the mock list only
+    RL->>RL: SimpleDocTemplate + Table/Paragraph flowables
+    RL-->>API: PDF bytes
+    API-->>O: 200 application/pdf\nContent-Disposition: attachment; filename="memberinsight-monthly-2026-06.pdf"
+    Note over API,Mock: DEFECT: the real `members` table (45 seeded rows)\nis never read. Every generated report describes the\nsame single mock member regardless of which officer,\nmonth, event or grant is requested. No frontend page\nlinks to these endpoints; they were only reached here\nby calling the API directly. See api-reference.md and\nDOCS_STATUS.md.

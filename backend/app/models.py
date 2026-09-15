@@ -1,6 +1,17 @@
 from sqlalchemy import Column, Integer, String, Date
 from .database import Base
 
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String(20), default="officer", nullable=False)
+    position = Column(String(20), nullable=True)
+
+
 class Member(Base):
     __tablename__ = "members"
 
@@ -15,11 +26,3 @@ class Member(Base):
     travel_grant_applications = Column(Integer, default=0)
     last_activity_date = Column(Date)
     skills = Column(String)
-class User(Base):
-    __tablename__ = "users"
-
-    id = Column(Integer, primary_key=True)
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)
-    role = Column(String(20), default="officer", nullable=False)
-    position = Column(String(20), nullable=True)

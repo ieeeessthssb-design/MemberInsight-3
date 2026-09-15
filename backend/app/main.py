@@ -1,4 +1,4 @@
-from app.routers import members, stats, auth, reports, clusters
+from app.routers import members, stats, auth, reports
 from app.database import engine, Base, get_db
 
 from fastapi import Depends, FastAPI
@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+# App instance
 app = FastAPI(
     title="MemberInsight API",
     description="Analytics dashboard API for IEEE ESSTHS member data.",
@@ -22,6 +23,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# `members` is provisioned by db/init/01_schema.sql; `users` (for auth) has no
+# init-script entry yet, so create it here if missing. Idempotent — a no-op
+# once the table exists.
 Base.metadata.create_all(bind=engine)
 
 
@@ -44,8 +48,8 @@ def health_check_db(db: Session = Depends(get_db)):
         return JSONResponse(status_code=503, content={"status": "error"})
 
 
+# Routers
 app.include_router(members.router)
 app.include_router(stats.router)
 app.include_router(auth.router)
 app.include_router(reports.router)
-app.include_router(clusters.router)

@@ -1,4 +1,4 @@
-from app.routers import members, stats, auth, reports
+from app.routers import members, stats, auth, reports, clusters
 from app.database import engine, Base, get_db
 
 from fastapi import Depends, FastAPI
@@ -53,3 +53,4 @@ app.include_router(members.router)
 app.include_router(stats.router)
 app.include_router(auth.router)
 app.include_router(reports.router)
+app.include_router(clusters.router)

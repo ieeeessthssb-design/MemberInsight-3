@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { formatMonth } from "../lib/months.js";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 const JOINED_COLOR = "#12b886";
 const CUMULATIVE_COLOR = "#4c6ef5";
@@ -21,8 +22,13 @@ const CUMULATIVE_COLOR = "#4c6ef5";
 // baseline.
 export default function TrendChart({ data, title }) {
   return (
-    <figure className="trend-chart">
-      {title && <figcaption>{title}</figcaption>}
+    <Card>
+      {title && (
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+        </CardHeader>
+      )}
+      <CardContent>
       <ResponsiveContainer width="100%" height={320}>
         <ComposedChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -59,6 +65,7 @@ export default function TrendChart({ data, title }) {
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </figure>
+      </CardContent>
+    </Card>
   );
 }

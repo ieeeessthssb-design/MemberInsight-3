@@ -1,0 +1,12 @@
+%% Clustering output summary — NOT an algorithm diagram (the plan requires
+%% using the feature's own output if it produces one, otherwise a simple
+%% annotated bar/scatter summary; app/clustering.py and the /analytics/clusters*
+%% endpoints produce no chart of their own, so this is that fallback).
+%% Data is the REAL captured response from GET /analytics/clusters/summary
+%% against the live backend on 2026-09-15 (K=4, live Postgres data — no
+%% real member identities appear, only aggregate cluster statistics).
+xychart-beta
+    title "Cluster size and mean engagement_score, captured 2026-09-15 (K=4)"
+    x-axis ["cluster 0: Active officers-in-training", "cluster 1: Veteran / highly engaged", "cluster 2: Steady / moderate engagement", "cluster 3: Steady / moderate engagement"]
+    y-axis "members in cluster" 0 --> 16
+    bar [10, 10, 14, 11]

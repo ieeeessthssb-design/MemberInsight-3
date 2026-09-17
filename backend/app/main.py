@@ -1,5 +1,6 @@
 from app.routers import members, stats, auth, reports, clusters
 from app.database import engine, Base, get_db
+from app.seed import seed_members
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,10 +24,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# `members` is provisioned by db/init/01_schema.sql; `users` (for auth) has no
-# init-script entry yet, so create it here if missing. Idempotent — a no-op
-# once the table exists.
+# `members` is provisioned by db/init/01_schema.sql; create_all() adds `users`
+# (for auth) if it's missing and is a no-op otherwise. seed_members() then
+# loads the scored CSV into `members` — also a no-op once the table has rows.
 Base.metadata.create_all(bind=engine)
+seed_members()
 
 
 @app.get("/")

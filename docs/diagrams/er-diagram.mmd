@@ -1,0 +1,45 @@
+%% Entity-relationship diagram — AS BUILT, read from db/init/01_schema.sql
+%% and backend/app/models.py (SQLAlchemy create_all supplies `users` and
+%% `activity_log`, which are absent from the SQL init script).
+%% Caption: what tables, columns, types and relationships actually exist.
+erDiagram
+    MEMBERS {
+        int member_id PK
+        varchar_100 name "NOT NULL"
+        date join_date "NOT NULL"
+        varchar_20 year "nullable"
+        varchar_50 specialty "nullable"
+        int events_attended "default 0"
+        int committee_roles "default 0"
+        varchar certifications "nullable; ';'-separated text, not a real list column"
+        int cert_count "default 0; snapshot written once by seed.py, never read back by the API"
+        int travel_grant_applications "default 0"
+        date last_activity_date "nullable"
+        varchar skills "nullable; ';'-separated text"
+        int skills_count "default 0; snapshot written once by seed.py, never read back by the API"
+        boolean is_inactive "default false; snapshot written once by seed.py, never read back by the API"
+        int days_in_branch "nullable; snapshot written once by seed.py, never read back by the API"
+        int semesters_in_branch "nullable; snapshot written once by seed.py, never read back by the API"
+        float raw_score "nullable; snapshot written once by seed.py, never read back by the API"
+        float engagement_score "nullable; snapshot written once by seed.py — /members and /members/{id} instead recompute this live via scoring.py on every request"
+    }
+
+    USERS {
+        int id PK
+        varchar_255 email UK "NOT NULL"
+        varchar hashed_password "NOT NULL"
+        varchar_20 role "default 'officer'"
+        varchar_20 position "nullable"
+    }
+
+    ACTIVITY_LOG {
+        int id PK
+        int member_id FK "NOT NULL"
+        varchar_30 activity_type "'event'|'certification'|'grant_application'"
+        varchar_200 name "NOT NULL"
+        date date "NOT NULL"
+        varchar_20 status "nullable; only used for grant_application"
+    }
+
+    MEMBERS ||--o{ ACTIVITY_LOG : "member_id (ORM relationship only — no endpoint reads this table; see data-model.md)"
+    USERS ||--|| MEMBERS : "NO relationship — users authenticate officers; members are the analyzed roster. The two tables share no foreign key."

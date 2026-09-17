@@ -1,0 +1,51 @@
+member_id;name;join_date;year;specialty;events_attended;committee_roles;certifications;travel_grant_applications;last_activity_date;skills
+1;Nour Bel Haj;10/13/2024;3rd year;Mechatronics;0;2;"IEEE Leadership Cert; Cisco NetAcad Networking";3;6/27/2026;C++
+2;Anis Gharbi;12/22/2023;2nd year;Telecom;8;0;Cisco NetAcad Networking;2;6/29/2025;Node-RED
+3;Aymen Bouzid;10/01/2024;2nd year;Telecom;3;0;"IEEE Leadership Cert; Cisco NetAcad Networking";3;03/10/2025;"Figma; IoT; SQL"
+4;Firas Jebali;03/07/2024;1st year;CS;8;2;"IEEE Leadership Cert; Cisco NetAcad Networking";0;12/28/2025;"React; Python; STM32"
+5;Firas Ferchichi;2/29/2024;3rd year;Mechatronics;3;0;"Cisco NetAcad IoT; IEEE Member Cert";3;03/09/2026;ESP32
+6;Salma Ferchichi;9/13/2024;3rd year;Mechatronics;12;2;Cisco NetAcad IoT;3;7/24/2025;"Node-RED; Figma; Python; SQL"
+7;Mariem Chaabane;9/26/2025;2nd year;Telecom;1;1; ;1;4/22/2026;"Node-RED; AutoCAD"
+8;Sami Mabrouk;4/29/2023;1st year;Mechatronics;5;2;"IEEE Leadership Cert; Cisco NetAcad IoT";0;07/11/2026;"Node-RED; SolidWorks"
+9;Anis Karray;11/08/2026;3rd year;Mechatronics;4;1; ;3;11/08/2026;"C++; AutoCAD; Arduino; STM32"
+10;Amira Ben Salah;11/30/2025;2nd year;EE;6;1;"IEEE Member Cert; Cisco NetAcad IoT";1;12/18/2025;"Node-RED; KiCad"
+11;Emna Bel Haj;5/30/2024;2nd year;Mechatronics;9;0;"Cisco NetAcad Networking; IEEE Member Cert";1;09/09/2025;"Figma; PCB Design"
+12;Salma Trabelsi;1/16/2025;3rd year;EE;12;1;"Cisco NetAcad Networking; IEEE Member Cert";2;06/04/2025; AutoCAD
+13;Hiba Trabelsi;8/15/2024;1st year;Telecom;0;0; ;1;05/06/2026;"SQL; React; Machine Learning"
+14;Rayen Jebali;11/27/2026;2nd year;Telecom;4;0;"Cisco NetAcad IoT; IEEE Leadership Cert";3;11/27/2026;"PCB Design; Figma; Machine Learning"
+15;Mohamed Mabrouk;2/19/2026;3rd year;Mechatronics;12;0;"IEEE Member Cert; Cisco NetAcad IoT";2;06/04/2026;Figma
+16;Ahmed Bouzid;07/05/2024;3rd year;Telecom;1;1; ;3;08/04/2024;"Arduino; C++; AutoCAD; Figma"
+17;Amira Trabelsi;08/09/2024;1st year;Mechatronics;11;1;IEEE Member Cert;0;11/24/2025;IoT
+18;Yasmine Jebali;11/27/2025;1st year;CS;7;0; ;3;3/15/2026;"MATLAB; AutoCAD; React; Arduino"
+19;Anis Jebali;9/28/2023;1st year;Industrial;0;2;"IEEE Leadership Cert; Cisco NetAcad Networking";1;08/10/2025;PCB Design
+20;Sarra Ben Salah;01/09/2024;1st year;Telecom;7;0;Cisco NetAcad IoT;3;8/17/2024;"PCB Design; STM32; Machine Learning"
+21;Sami Ayari;2/24/2026;2nd year;EE;5;0;IEEE Member Cert;2;6/13/2026;"Arduino; Node-RED; Python"
+22;Salma Hammami;10/23/2023;2nd year;Telecom;8;0; ;1;03/08/2026;Python
+23;Youssef Hammami;8/29/2025;3rd year;CS;7;0;"IEEE Member Cert; IEEE Leadership Cert";1;9/28/2025;PCB Design
+24;Salma Riahi;10/16/2023;2nd year;Mechatronics;12;0; ;0;6/29/2026;"Figma; PCB Design"
+25;Amira Ferchichi;7/21/2025;1st year;EE;6;0;"IEEE Member Cert; IEEE Leadership Cert";3;05/12/2026;"KiCad; PCB Design"
+26;Mohamed Bouzid;02/09/2023;2nd year;Mechatronics;3;2;"IEEE Member Cert; Cisco NetAcad Networking";3;3/23/2026;"SQL; React; Node-RED; AutoCAD"
+27;Sarra Bouzid;3/21/2026;2nd year;CS;3;1; ;1;5/13/2026;"Machine Learning; KiCad; React; IoT"
+28;Bilel Ferchichi;11/24/2025;1st year;EE;4;0;"IEEE Leadership Cert; IEEE Member Cert";1;02/10/2026;"IoT; Node-RED; Figma"
+29;Hiba Jebali;03/05/2026;2nd year;EE;14;1; ;3;05/10/2026;"Figma; ESP32; PCB Design"
+30;Firas Khelifi;12/03/2026;2nd year;Mechatronics;9;2; ;3;12/03/2026;"STM32; Node-RED; PCB Design; IoT"
+31;Anis Ayari;2/18/2023;2nd year;Industrial;5;0; ;1;4/25/2023;PCB Design
+32;Mariem Trabelsi;10/08/2024;2nd year;EE;10;2;"IEEE Member Cert; Cisco NetAcad Networking";1;12/17/2024;"Figma; SQL"
+33;Yasmine Khelifi;6/18/2023;1st year;EE;7;0; ;1;04/07/2025;"AutoCAD; STM32; Arduino; React"
+34;Sarra Ayari;03/10/2026;2nd year;Industrial;0;0;IEEE Leadership Cert;2;5/24/2026;KiCad
+35;Rania Bouzid;8/20/2024;3rd year;Mechatronics;2;0;IEEE Member Cert;3;05/07/2025;"AutoCAD; KiCad; SolidWorks"
+36;Nour Gharbi;12/31/2024;1st year;CS;2;2; ;0;05/04/2025;"Arduino; SolidWorks"
+37;Sami Sassi;2/22/2026;3rd year;Industrial;4;1;"Cisco NetAcad IoT; IEEE Member Cert";1;03/05/2026;"Python; Arduino; AutoCAD"
+38;Karim Khelifi;10/13/2026;2nd year;Industrial;14;0;"Cisco NetAcad IoT; IEEE Member Cert";2;10/13/2026;"IoT; SQL; STM32"
+39;Hiba Hammami;09/12/2025;2nd year;EE;5;0;"IEEE Member Cert; Cisco NetAcad Networking";0;11/21/2025;"React; ESP32; SQL"
+40;Youssef Ben Salah;10/28/2025;1st year;EE;1;1;IEEE Member Cert;1;03/09/2026;React
+41;Hiba Karray;11/11/2026;1st year;Industrial;2;2;Cisco NetAcad Networking;2;11/11/2026;AutoCAD
+42;Firas Mabrouk;4/19/2023;3rd year;Telecom;2;2;"IEEE Member Cert; Cisco NetAcad Networking";1;3/24/2026;"Arduino; PCB Design; STM32"
+43;Ahmed Ben Salah;06/08/2023;2nd year;Telecom;8;1;Cisco NetAcad Networking;3;01/01/2024;Machine Learning
+44;Hiba Gharbi;06/01/2024;2nd year;Telecom;14;1;"Cisco NetAcad IoT; IEEE Leadership Cert";1;5/13/2025;"PCB Design; AutoCAD; SolidWorks; Node-RED"
+45;Emna Gharbi;02/09/2024;1st year;Industrial;6;2;"Cisco NetAcad Networking; Cisco NetAcad IoT";1;11/15/2025;"Machine Learning; IoT; PCB Design; KiCad"
+46;Nour Jebali;07/07/2025;2nd year;Mechatronics;12;1; ;2;06/11/2026;"STM32; Node-RED; C++"
+47;Mohamed Sassi;12/17/2024;3rd year;Industrial;11;0;"IEEE Member Cert; Cisco NetAcad IoT";3;3/19/2026;"IoT; AutoCAD; KiCad"
+48;Bilel Mabrouk;1/22/2023;1st year;CS;10;2; ;0;08/12/2024;"KiCad; Arduino; Node-RED"
+49;Emna Khelifi;9/16/2023;3rd year;EE;13;0; ;0;04/09/2026;"AutoCAD; Machine Learning"
+50;Karim Karray;3/26/2024;2nd year;Telecom;9;1;IEEE Leadership Cert;3;04/11/2024;React

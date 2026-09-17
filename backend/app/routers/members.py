@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
 from ..scoring import compute_engagement_score
+from ..security import require_officer
 
 router = APIRouter(prefix="/members", tags=["members"])
 
@@ -37,14 +38,14 @@ def _member_to_out(member: models.Member) -> schemas.MemberOut:
 
 
 @router.get("", response_model=list[schemas.MemberOut])
-def list_members(db: Session = Depends(get_db)):
+def list_members(db: Session = Depends(get_db), current_user: dict = Depends(require_officer)):
     """List all members."""
     members = db.query(models.Member).all()
     return [_member_to_out(m) for m in members]
 
 
 @router.get("/{member_id}", response_model=schemas.MemberOut)
-def get_member(member_id: int, db: Session = Depends(get_db)):
+def get_member(member_id: int, db: Session = Depends(get_db), current_user: dict = Depends(require_officer)):
     member = db.query(models.Member).filter(
         models.Member.member_id == member_id
     ).first()
@@ -54,7 +55,7 @@ def get_member(member_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/{member_id}/score", response_model=schemas.MemberScoreOut)
-def get_member_score(member_id: int, db: Session = Depends(get_db)):
+def get_member_score(member_id: int, db: Session = Depends(get_db), current_user: dict = Depends(require_officer)):
     member = db.query(models.Member).filter(
         models.Member.member_id == member_id
     ).first()

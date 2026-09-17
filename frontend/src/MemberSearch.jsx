@@ -1,12 +1,17 @@
-﻿import { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   searchMembers,
   getUniqueFieldValues,
   ENGAGEMENT_LEVELS,
 } from "./memberSearch.js";
 import { buildCsvContent, buildExportFilename, downloadCsv } from "./csvExport.js";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 
-export default function MemberSearch({ members }) {
+const fieldClass =
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm";
+
+export default function MemberSearch({ members, onSelectMember }) {
   const [text, setText] = useState("");
   const [engagementLevel, setEngagementLevel] = useState(null);
   const [year, setYear] = useState(null);
@@ -59,96 +64,126 @@ export default function MemberSearch({ members }) {
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       <input
         type="text"
         placeholder="Search by name, specialty, year, or skill"
         aria-label="Member search"
         value={text}
         onChange={(e) => setText(e.target.value)}
+        className={cn(fieldClass, "w-full")}
       />
 
-      <select
-        aria-label="Engagement level"
-        value={engagementLevel ?? ""}
-        onChange={(e) => setEngagementLevel(e.target.value || null)}
-      >
-        <option value="">All engagement levels</option>
-        {ENGAGEMENT_LEVELS.map((level) => (
-          <option key={level.id} value={level.id}>
-            {level.label}
-          </option>
-        ))}
-      </select>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <select
+          aria-label="Engagement level"
+          value={engagementLevel ?? ""}
+          onChange={(e) => setEngagementLevel(e.target.value || null)}
+          className={fieldClass}
+        >
+          <option value="">All engagement levels</option>
+          {ENGAGEMENT_LEVELS.map((level) => (
+            <option key={level.id} value={level.id}>
+              {level.label}
+            </option>
+          ))}
+        </select>
 
-      <select aria-label="Year" value={year ?? ""} onChange={(e) => setYear(e.target.value || null)}>
-        <option value="">All years</option>
-        {yearOptions.map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </select>
+        <select
+          aria-label="Year"
+          value={year ?? ""}
+          onChange={(e) => setYear(e.target.value || null)}
+          className={fieldClass}
+        >
+          <option value="">All years</option>
+          {yearOptions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
 
-      <select
-        aria-label="Specialty"
-        value={specialty ?? ""}
-        onChange={(e) => setSpecialty(e.target.value || null)}
-      >
-        <option value="">All specialties</option>
-        {specialtyOptions.map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </select>
+        <select
+          aria-label="Specialty"
+          value={specialty ?? ""}
+          onChange={(e) => setSpecialty(e.target.value || null)}
+          className={fieldClass}
+        >
+          <option value="">All specialties</option>
+          {specialtyOptions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <label>
-        Min score
-        <input
-          type="number"
-          aria-label="Minimum score"
-          min={0}
-          max={10}
-          step={0.5}
-          value={scoreMin}
-          onChange={(e) => setScoreMin(e.target.value)}
-        />
-      </label>
+      <div className="grid grid-cols-2 gap-3 md:w-72">
+        <label className="text-sm">
+          <span className="mb-1 block text-muted-foreground">Min score</span>
+          <input
+            type="number"
+            aria-label="Minimum score"
+            min={0}
+            max={10}
+            step={0.5}
+            value={scoreMin}
+            onChange={(e) => setScoreMin(e.target.value)}
+            className={fieldClass}
+          />
+        </label>
 
-      <label>
-        Max score
-        <input
-          type="number"
-          aria-label="Maximum score"
-          min={0}
-          max={10}
-          step={0.5}
-          value={scoreMax}
-          onChange={(e) => setScoreMax(e.target.value)}
-        />
-      </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-muted-foreground">Max score</span>
+          <input
+            type="number"
+            aria-label="Maximum score"
+            min={0}
+            max={10}
+            step={0.5}
+            value={scoreMax}
+            onChange={(e) => setScoreMax(e.target.value)}
+            className={fieldClass}
+          />
+        </label>
+      </div>
 
-      {hasActiveFilters && (
-        <button type="button" onClick={clearAllFilters}>
-          Clear filters
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {hasActiveFilters && (
+          <Button type="button" variant="outline" size="sm" onClick={clearAllFilters}>
+            Clear filters
+          </Button>
+        )}
+
+        <Button type="button" size="sm" onClick={handleExportCsv} disabled={results.length === 0}>
+          Export CSV
+        </Button>
+
+        <p className="text-sm text-muted-foreground">{results.length} member(s) found</p>
+      </div>
 
       {scoreRangeInvalid && (
-        <p role="alert">Min score is greater than max score, no members can match.</p>
+        <p role="alert" className="text-sm text-destructive">
+          Min score is greater than max score, no members can match.
+        </p>
       )}
 
-      <p>{results.length} member(s) found</p>
-
-      <button type="button" onClick={handleExportCsv} disabled={results.length === 0}>
-        Export CSV
-      </button>
-
-      <ul>
+      <ul className="divide-y divide-border text-sm">
         {results.map((member) => (
-          <li key={member.member_id}>
-            {member.name}, {member.specialty}, {member.year}
+          <li key={member.member_id} className="py-2">
+            {onSelectMember ? (
+              <button
+                type="button"
+                className="text-left hover:underline"
+                onClick={() => onSelectMember(member.member_id)}
+              >
+                {member.name}, {member.specialty}, {member.year}
+              </button>
+            ) : (
+              <>
+                {member.name}, {member.specialty}, {member.year}
+              </>
+            )}
           </li>
         ))}
       </ul>

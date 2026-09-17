@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date
+from sqlalchemy import Boolean, Column, Date, Float, Integer, String
 from .database import Base
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import relationship
@@ -37,6 +37,13 @@ class Member(Base):
     events_attended = Column(Integer, default=0)
     committee_roles = Column(Integer, default=0)
     certifications = Column(String)
+    cert_count = Column(Integer, default=0)
     travel_grant_applications = Column(Integer, default=0)
     last_activity_date = Column(Date)
     skills = Column(String)
+    skills_count = Column(Integer, default=0)
+    is_inactive = Column(Boolean, default=False)
+    days_in_branch = Column(Integer)
+    semesters_in_branch = Column(Integer)
+    raw_score = Column(Float)
+    engagement_score = Column(Float)

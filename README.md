@@ -2,348 +2,100 @@
 
 **Plateforme d'analyse et de connaissance des membres IEEE ESSTHS**
 
-A web analytics dashboard reserved for IEEE ESSTHS officers. It visualizes member data, automatically computes an engagement score, filters and searches profiles, and generates reports. The project combines Python data science with React frontend development.
+MemberInsight is an officer-only web dashboard that visualizes IEEE ESSTHS
+member data, computes an automatic engagement score, and lets officers
+search, filter, and export member profiles. It is **Project 3** of the IEEE
+ESSTHS Student Branch's Programme Technique Estival 2026 — the full
+requirements live in the CDC (cahier des charges) and are not repeated
+here; see [docs/overview.md](docs/overview.md) for the CDC-coverage table
+this repository was checked against.
 
-> **Project 3** of the IEEE ESSTHS Student Branch — Programme Technique Estival 2026
-> Type: Data Science + Dashboard Web · Stack: Python + FastAPI + React
+**Status, as verified against this repository on 2026-09-15:** the MVP
+feature set is present and working, with two confirmed exceptions worth
+knowing before you start — the engagement score has no upper ceiling despite
+the CDC's stated 0–10 scale, and a fresh install needs one manual dependency
+fix before the backend will start. Both, and every other finding from this
+pass, are recorded in [DOCS_STATUS.md](DOCS_STATUS.md).
 
-**Associated SDGs:** SDG 4 (Quality Education) · SDG 16 (Transparent Governance) · SDG 9 (Innovation)
+## Fastest path to a running system
 
----
+```bash
+git clone <this repo> && cd MemberInsight-3
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pip install scikit-learn networkx   # confirmed missing from requirements.txt — see DOCS_STATUS.md
+cp .env.example .env && cp frontend/.env.example frontend/.env
+python -c "import secrets; print(secrets.token_hex(32))"   # paste into .env as SECRET_KEY
+docker compose up -d db
+cd backend && uvicorn app.main:app --reload &
+cd ../frontend && npm install && npm run dev
+```
+Full, step-by-step instructions (with every command actually run and
+confirmed against this repository): [docs/operations/install.md](docs/operations/install.md).
 
-## Table of Contents
+## Documentation map
 
-- [Overview](#overview)
-- [Learning Objectives](#learning-objectives)
-- [Functional Scope](#functional-scope)
-- [Engagement Score Formula](#engagement-score-formula)
-- [Technical Architecture](#technical-architecture)
-- [Project Structure](#project-structure)
-- [Installation & Running](#installation--running)
-- [Planning](#planning)
-- [Final Deliverables](#final-deliverables)
-- [Evaluation Criteria](#evaluation-criteria)
-- [Team](#team)
-- [Workflow & Conventions](#workflow--conventions)
-- [Data Confidentiality](#data-confidentiality)
-
----
-
-## Overview
-
-MemberInsight gives IEEE ESSTHS officers a single place to understand the branch: who its members are, how engaged they are, and how that changes over time. Member records are cleaned and analyzed with a reproducible Python pipeline, exposed through a FastAPI backend, and presented in an interactive React dashboard.
-
-| | |
+| Document | Read this when you need to... |
 |---|---|
-| **Duration** | 8 weeks (± 2 weeks depending on progress) |
-| **Team size** | 5 members |
-| **Methodology** | Scrum — 2-week sprints, async daily stand-up |
-| **Format** | 100% remote, except the final in-person pitch |
-| **Supervision** | 1 mandatory 30-min weekly meeting |
-| **Mid-term check** | End of Week 4 |
-| **Defense** | Pitch + live demo before a jury — September 2026 |
+| [docs/overview.md](docs/overview.md) | Check what's built against the CDC, in three sentences plus a coverage table |
+| [docs/architecture.md](docs/architecture.md) | Decide which component to change, or understand request flow and scaling limits |
+| [docs/data-model.md](docs/data-model.md) | Write a query or migration — every table/column, as it actually exists |
+| [docs/datasets.md](docs/datasets.md) | Regenerate or understand any dataset, fixture, or seed script |
+| [docs/api-reference.md](docs/api-reference.md) | Integrate a frontend (or anything else) against the backend |
+| [docs/security.md](docs/security.md) | Assess the attack surface, auth model, or data-exit paths |
+| [docs/constants.md](docs/constants.md) | Find every hardcoded threshold/weight and whether it's justified |
+| [docs/glossary.md](docs/glossary.md) | Look up a term used elsewhere in this documentation |
+| [docs/analytics/](docs/analytics/) | Understand one analytical feature's method, assumptions, and limits (one file per feature: engagement score, clustering, collaboration graph, recommendations) |
+| [docs/operations/install.md](docs/operations/install.md) | Set up the project from a clean checkout |
+| [docs/operations/run.md](docs/operations/run.md) | Day-to-day start/stop, once installed |
+| [docs/operations/deploy.md](docs/operations/deploy.md) | Understand what deployment story actually exists (spoiler: local demo only) |
+| [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) | Fix a problem someone already hit while producing this documentation |
+| [docs/decisions/](docs/decisions/) | See every undocumented constant/design choice pending supervisor sign-off |
+| [docs/diagrams/](docs/diagrams/) | Diagram sources (Mermaid `.mmd`, diffable, embedded inline in the docs above) |
+| [DOCS_STATUS.md](DOCS_STATUS.md) | See everything that couldn't be confirmed, executed, or resolved by this documentation pass |
 
----
-
-## Learning Objectives
-
-- Collecting and cleaning real-world data with Python + Pandas
-- Building reproducible analysis pipelines (Jupyter Notebooks)
-- Developing a Python backend API with FastAPI
-- Creating interactive visualizations with React + Recharts
-- Implementing rule-based scoring from business logic
-- Securing access with officer-only authentication
-
----
-
-## Functional Scope
-
-### ✅ MVP — Required Features
-
-#### Main Dashboard
-- **Overview** — total members, active members, breakdown by year and specialty
-- **Interactive charts** — pie charts and histograms showing branch composition
-- **Time evolution** — member count curve by month / semester
-- **Top skills** — histogram of the most represented skills
-
-#### Member Profile & Engagement Score
-- **Member card** — name, cohort, specialty, events, certifications
-- **Engagement score** — 0–10 score computed automatically from the formula below
-- **Recommendations** — suggested certifications or training based on the profile
-
-#### Search & Filtering
-- **Search** — by name, specialty, year, skill, or engagement level
-- **Combinable filters** — e.g. 2nd-year CS members with a score above 7/10
-- **CSV export** — download the filtered result set
-
-### ⭐ Bonus — Advanced Features (only if ahead of schedule)
-
-- **Automatic PDF reports** — monthly SB report, post-event report, Travel Grant report in one click
-- **Network graph** — links between members (collaborations, shared project groups)
-- **Attrition prediction** — members at risk of going inactive, via a simple ML model
-- **Clustering** — grouping members by similar profile (k-means)
-
-> Bonus features are only to be started once the MVP is fully validated. A team that ships a solid, well-documented MVP passes the programme — the bonus is a plus, never an obligation.
-
----
-
-## Engagement Score Formula
-
-Each member receives an automatically computed score from 0 to 10:
-
-| Criterion | Points | Description |
-|---|---|---|
-| Event attendance | **+1 pt** | Per IEEE event attended |
-| Committee role | **+2 pts** | Member of an organizing committee |
-| IEEE certification obtained | **+1.5 pts** | Per validated certification |
-| Travel Grant application submitted | **+1 pt** | Regardless of the outcome |
-| Seniority in the branch | **+0.5 pt** | Per semester since the join date |
-| Inactivity > 3 months | **−1 pt** | No participation in any activity |
-
----
-
-## Technical Architecture
-
-| Component | Technology | Role |
-|---|---|---|
-| Data analysis | Python + Pandas + Scikit-learn | Cleaning, transformation, scoring |
-| Notebooks | Jupyter Notebooks | Exploration and documentation |
-| Backend API | FastAPI (Python) | Exposing data to the frontend |
-| Database | PostgreSQL | Member data storage |
-| Frontend | React.js + Recharts | Interactive dashboard, visualizations |
-| Authentication | JWT or Supabase Auth | Officer-only access |
-| PDF generation *(bonus)* | ReportLab or WeasyPrint | Automatic report export |
-
----
-
-## Project Structure
+## Project structure
 
 ```
 MemberInsight/
 ├── backend/        # FastAPI application
 ├── frontend/       # React dashboard
 ├── notebooks/      # Jupyter notebooks (cleaning, analysis, scoring)
-├── data/           # Synthetic datasets (git-ignored)
-├── docs/           # Technical documentation
-└── README.md
+├── data/           # Synthetic datasets and generation scripts (never real member data)
+├── tests/          # Backend pytest suite
+├── docs/           # This documentation set
+└── README.md       # You are here
 ```
 
----
+## Data confidentiality
 
-## Installation & Running
+⚠️ **Real member data is confidential.** Access is restricted to IEEE ESSTHS
+officers only (CDC requirement). Every dataset in this repository is
+synthetic — see [docs/datasets.md](docs/datasets.md). Real member records
+must never be committed, screenshotted, or included in any deliverable.
 
-The stack runs as three pieces: a **PostgreSQL database** in Docker, the **FastAPI backend**, and the **React frontend**. Detailed, per-component instructions live in [docs/setup_guide.md](docs/setup_guide.md) — the steps below are the quickest path from a fresh clone to a running app.
+## Keeping this documentation current
 
-### Prerequisites
+This documentation set drifts the moment the code changes underneath it.
+When you touch one of these, update the file listed:
 
-| Tool | Version | Used for |
-|---|---|---|
-| Python | 3.11+ | Notebooks, backend API |
-| Node.js + npm | 18+ | React dashboard |
-| Docker Desktop | latest | PostgreSQL database |
-| Git | latest | Cloning, branching |
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/ieeeessthssb-design/MemberInsight-3.git
-cd MemberInsight-3
-```
-
-### 2. Create the Python environment
-
-```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
-pip install -r requirements.txt
-```
-
-Reactivate the `venv` every time you start working on the project.
-
-### 3. Start the database
-
-```bash
-docker compose up -d
-```
-
-This starts the `memberinsight_db` container (PostgreSQL 16) on port `5432` and runs `db/init/01_schema.sql` on first startup to create the tables.
-
-### 4. Configure the environment variables
-
-Create a `.env` file at the project root (it is git-ignored — never commit it):
-
-```
-DATABASE_URL=postgresql://user01:memberinsight_user***@localhost:5432/memberinsight_db
-```
-
-The credentials must match the ones in `docker-compose.yml`.
-
-### 5. Run the backend
-
-```bash
-cd backend
-uvicorn app.main:app --reload
-```
-
-> Run the command from inside `backend/` — the app imports itself as `app.main`, so that folder has to be the working directory.
-
-| URL | What it is |
+| You changed... | Update |
 |---|---|
-| http://127.0.0.1:8000 | API root |
-| http://127.0.0.1:8000/docs | Interactive Swagger documentation |
-| http://127.0.0.1:8000/health | Health check |
+| A route, its auth requirement, or its request/response shape | [docs/api-reference.md](docs/api-reference.md), and [docs/security.md](docs/security.md) if auth changed |
+| A table or column (`backend/app/models.py`, `db/init/01_schema.sql`) | [docs/data-model.md](docs/data-model.md), and the ER diagram source ([docs/diagrams/er-diagram.mmd](docs/diagrams/er-diagram.mmd)) |
+| A hardcoded threshold, weight, or constant | [docs/constants.md](docs/constants.md), and mark its ADR (or add a new one) under [docs/decisions/](docs/decisions/) |
+| A dataset, fixture, or seed/generation script | [docs/datasets.md](docs/datasets.md) |
+| An analytical method (scoring, clustering, collaboration graph, recommendations) | The matching file under [docs/analytics/](docs/analytics/) |
+| Install/run/deploy steps | The matching file under [docs/operations/](docs/operations/) |
 
-### 6. Run the frontend
+## Team, planning, and evaluation criteria
 
-In a **second terminal**, from the project root:
-
-```bash
-cd frontend
-npm install        # first time only
-npm run dev
-```
-
-The dashboard is served at **http://localhost:5173**, which is the origin already whitelisted in the backend's CORS configuration.
-
-### Everyday startup
-
-Once the initial setup is done, starting the project takes three commands:
-
-| Terminal | Command | Result |
-|---|---|---|
-| 1 | `docker compose up -d` | Database on `:5432` |
-| 2 | `cd backend && uvicorn app.main:app --reload` | API on `:8000` |
-| 3 | `cd frontend && npm run dev` | Dashboard on `:5173` |
-
-### Running the notebooks
-
-With the virtual environment active, from the project root:
-
-```bash
-jupyter lab
-```
-
-Then open any notebook in `notebooks/`.
-
-### Shutting down
-
-Press `Ctrl+C` in the backend and frontend terminals, then stop the database:
-
-```bash
-docker compose down
-```
-
-Data is kept between restarts. To wipe it and re-run the init scripts, use `docker compose down -v`.
+Team composition, sprint planning, evaluation weightings, and full
+functional requirements are defined by the CDC and the Summer Internship
+Roadmap — see those documents directly rather than a restated copy here, per
+this documentation's own rule against duplicating requirements content
+(see [docs/overview.md](docs/overview.md) for how this repository maps
+against them).
 
 ---
-
-## Planning
-
-The 8-week programme runs as **4 sprints of 2 weeks**.
-
-| Phase | Weeks | Deliverables |
-|---|---|---|
-| Scoping & data | W1 | Data format defined, test data generated |
-| Python pipeline | W1–W3 | Pandas notebooks: cleaning, analysis, engagement score |
-| FastAPI backend | W3–W4 | Member endpoints, scores, aggregated statistics |
-| Frontend dashboard | W4–W6 | Interactive charts, dashboard, member card |
-| Search & filtering | W6–W7 | Search engine, filters, CSV export |
-| Testing & polish | W7 | Testing, auth security, interface fixes |
-| Report & defense | W8 | Final PFE report, pitch + demo |
-
-**Mid-term check:** end of Week 4 — progress evaluation and scope adjustment if needed.
-
----
-
-## Final Deliverables
-
-1. Source code on GitHub (notebooks + FastAPI + React)
-2. Deployed web dashboard (Vercel / Render) or a documented local demo
-3. Commented Jupyter notebooks documenting the full analysis
-4. Technical documentation (database schema, API endpoints)
-5. PFE-format internship report
-6. Defense presentation with a live dashboard demo
-
----
-
-## Evaluation Criteria
-
-| Criterion | Weight |
-|---|---|
-| Relevance and depth of the analyses | 25% |
-| Quality of the visualizations and interface | 25% |
-| Code quality and reproducibility | 20% |
-| Internship report | 15% |
-| Defense and demo | 15% |
-
----
-
-## Team
-
-| Role | Focus | Member |
-|---|---|---|
-| Team lead / Scrum lead | Coordination, supervisor liaison, board management | _TBD_ |
-| Data / ML lead | Pandas pipeline, scoring logic, notebooks | _TBD_ |
-| Backend developer | FastAPI, PostgreSQL, authentication | _TBD_ |
-| Frontend developer | React dashboard, charts | _TBD_ |
-| QA & documentation | Testing, technical docs, report | _TBD_ |
-
-> Roles are informal and may rotate between sprints.
-
----
-
-## Workflow & Conventions
-
-### Environment Setup
-
-Before running any Python code (notebooks or backend), each teammate should work inside a virtual environment so dependencies stay consistent across machines and don't collide with other projects:
-
-```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
-pip install -r requirements.txt
-```
-
-Do this once per clone, and reactivate the `venv` each time you start working. Add any new dependency to `requirements.txt` (`pip freeze > requirements.txt`) so the rest of the team stays in sync. It's also worth adding `venv/` to `.gitignore` so nobody commits the environment folder.
-
-### Branching
-
-- `main` — protected; no direct pushes, merges from `dev` only
-- `dev` — integration branch where feature branches are merged
-- `feature/<task-name>` — one branch per task (e.g. `feature/engagement-score`)
-
-**Every merge requires a Pull Request reviewed by at least one teammate.**
-
-### Commit messages
-
-Prefix commits by type to keep history readable:
-
-```
-feat:     a new feature
-fix:      a bug fix
-docs:     documentation only
-chore:    tooling, config, scaffolding
-refactor: code change that neither fixes a bug nor adds a feature
-test:     adding or updating tests
-```
-
-### Scrum cadence
-
-- **Sprints:** 2 weeks
-- **Daily stand-up:** asynchronous, posted in the team channel
-- **Sprint review & retrospective:** at the end of each sprint
-- **Supervisor meeting:** weekly, 30 minutes, fixed slot
-
----
-
-## Data Confidentiality
-
-⚠️ **Real member data is confidential.** Access is restricted to IEEE ESSTHS officers only.
-
-All development and testing is done against **synthetically generated data**. Real member records must never be committed to this repository, shared in demos, or included in any deliverable.
-
----
-
 *IEEE ESSTHS Student Branch — Programme Technique Estival 2026*

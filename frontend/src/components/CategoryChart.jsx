@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 const COLORS = ["#4c6ef5", "#12b886", "#f59f00", "#e64980", "#7048e8", "#15aabf"];
 
@@ -29,8 +30,13 @@ export default function CategoryChart({
   labelAxisWidth = 150,
 }) {
   return (
-    <figure className="category-chart">
-      {title && <figcaption>{title}</figcaption>}
+    <Card className="flex-1">
+      {title && (
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+        </CardHeader>
+      )}
+      <CardContent>
       <ResponsiveContainer width="100%" height={height}>
         {type === "pie" ? (
           <PieChart>
@@ -86,6 +92,7 @@ export default function CategoryChart({
           </BarChart>
         )}
       </ResponsiveContainer>
-    </figure>
+      </CardContent>
+    </Card>
   );
 }

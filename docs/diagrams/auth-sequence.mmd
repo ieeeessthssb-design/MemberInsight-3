@@ -1,0 +1,42 @@
+%% Sequence diagram — authentication flow AS IMPLEMENTED, verified by
+%% actually calling the endpoints (see api-reference.md for the captured
+%% requests/responses this diagram is drawn from).
+sequenceDiagram
+    actor U as Officer (browser)
+    participant FE as React SPA
+    participant API as FastAPI (require_officer)
+    participant DB as PostgreSQL (users)
+
+    U->>FE: enters email + password
+    FE->>API: POST /auth/login {email, password}
+    alt more than 5 failed attempts in 15 min for this email
+        API-->>FE: 429 Too Many Requests
+    else
+        API->>DB: SELECT * FROM users WHERE email = :email
+        DB-->>API: row or none
+        alt no row OR bcrypt verify fails
+            API-->>FE: 401 {"detail": "Incorrect email or password"}
+            FE-->>U: shows error, does not store a token
+        else password verifies
+            API->>API: create_access_token({sub: email, role: "officer"}), HS256, exp = now+60min
+            API-->>FE: 200 {access_token, token_type: "bearer"}
+            FE->>FE: localStorage.setItem("token", ...)
+        end
+    end
+
+    Note over FE,API: every later request attaches Authorization: Bearer <token>
+    FE->>API: GET /members (Authorization: Bearer <token>)
+    API->>API: get_current_user_payload — jwt.decode, checks signature + exp + sub
+    API->>API: require_officer — checks payload.role == "officer"
+    alt no Authorization header
+        API-->>FE: 401 {"detail": "Could not validate credentials"} + WWW-Authenticate: Bearer
+    else token invalid, tampered or expired
+        API-->>FE: 401 (same body)
+    else payload.role != "officer"
+        API-->>FE: 403 {"detail": "Officer access required"}
+    else valid officer token
+        API->>DB: SELECT * FROM members
+        DB-->>API: rows
+        API-->>FE: 200 [MemberOut, ...]
+    end
+    FE->>FE: on any 401, dispatch UNAUTHORIZED_EVENT -> AuthContext drops the token

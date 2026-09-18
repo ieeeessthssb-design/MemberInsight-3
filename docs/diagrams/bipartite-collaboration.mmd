@@ -2,11 +2,9 @@
 %% Caption: the two underlying node types (members, and events/project groups)
 %% and how the code collapses them into a single member-member graph, and
 %% concretely how group size affects the resulting edge weight.
-%% NOTE: this endpoint exists in the code and is covered by
-%% tests/test_analytics_endpoint.py, but is NOT registered in main.py and is
-%% therefore unreachable in the running application (confirmed: GET
-%% /analytics/collaboration-graph -> 404; 2 of the 4 tests in that file FAIL
-%% for exactly this reason when run against the live app). See security.md.
+%% NOTE: this endpoint is registered in main.py, officer-gated, reachable in
+%% the running application, and covered by tests/test_analytics_endpoint.py
+%% (all passing). It reads data/branch_activity.json, not Postgres.
 flowchart TB
     subgraph bipartite["Bipartite source data (data/branch_activity.json)"]
         M1((member 3)):::m

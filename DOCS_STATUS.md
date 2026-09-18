@@ -11,8 +11,8 @@ also recorded where it belongs (constants.md, security.md, the ADRs, etc.).
 
 | Requirement | Evidence sought | Result |
 |---|---|---|
-| Attrition prediction (bonus, "modèle ML simple") | Any classifier, training script, or endpoint related to predicting inactivity/attrition | **None found.** Searched the full repo for `attrition`/`predict`; the only hit is `.predict()` as a generic scikit-learn API call inside `clustering.py`, unrelated to attrition. See [overview.md](docs/overview.md) coverage table. |
-| Dashboard web déployé (Vercel/Render) | Hosting config, CI/CD | **None found.** No `.github/`, no `vercel.json`/`render.yaml`/`Procfile`/`fly.toml`, no frontend `Dockerfile`. The CDC's alternative branch, a documented local demo, is what exists — see [operations/deploy.md](docs/operations/deploy.md). |
+| Attrition prediction (bonus, "modèle ML simple") | Any classifier, training script, or endpoint related to predicting inactivity/attrition | ~~**None found.**~~ **RESOLVED — now present.** `backend/app/attrition.py` implements a leave-one-out logistic-regression risk score behind `GET /members/{id}/attrition-risk`, rendered by `AttritionRiskCard.jsx` on the member profile page. See [docs/analytics/attrition.md](docs/analytics/attrition.md) for the model, its label-leakage exclusions, and honestly-reported weak cross-validated AUC (0.64). |
+| Dashboard web déployé (Vercel/Render) | Hosting config, CI/CD | **Still none found** for actual hosting/CI: no `.github/`, no `vercel.json`/`render.yaml`/`Procfile`/`fly.toml`. **Partially resolved** since this line was first written: `frontend/Dockerfile` and `frontend/nginx.conf` now exist, so `docker-compose.yml` builds and runs the frontend as a container alongside `db`/`backend`, rather than requiring a separately-run `npm run dev`. The CDC's alternative branch — a documented local demo — is still what's met, just a more complete one now. See [operations/deploy.md](docs/operations/deploy.md). |
 | A "membre simple" (plain-member) role distinct from officer | Any second role value, any member-facing auth flow | **None found** — `role` is always `"officer"`. This is arguably consistent with this project's own CDC section (which frames the whole tool as officer-only), so it is noted rather than flagged as a hard gap — see [security.md](docs/security.md). |
 
 ## Commands or examples not executed, and why
@@ -26,16 +26,18 @@ also recorded where it belongs (constants.md, security.md, the ADRs, etc.).
 
 ## Confirmed defects (recorded in full where they belong; indexed here)
 
-1. **Broken install path**: `requirements.txt` (root) omits `scikit-learn`
-   and `networkx`, both required by `backend/app/main.py` at import time via
-   the `clusters` router. A fresh install following the README's own
-   instructions cannot start the backend without this fix. See
-   [operations/troubleshooting.md](docs/operations/troubleshooting.md).
-2. **Unreachable endpoint**: `/analytics/collaboration-graph` is fully
-   implemented and tested but never registered in `main.py`. Confirmed by
-   direct call (404) and by `pytest` (`2 failed, 71 passed`,
-   specifically the two tests in `test_analytics_endpoint.py`). See
-   [security.md](docs/security.md).
+1. ~~**Broken install path**~~ — **RESOLVED 2026-09-18.** `requirements.txt`
+   (root) omitted `scikit-learn` and `networkx`, both required by
+   `backend/app/main.py` at import time, so a fresh install following the
+   README could not start the backend. Both are now pinned.
+2. ~~**Unreachable endpoint**~~ — **RESOLVED 2026-09-18.**
+   `/analytics/collaboration-graph` was fully implemented and tested but
+   never registered in `main.py`. The router is now registered, the endpoint
+   is officer-gated and reachable, and the frontend's Collaboration page
+   consumes it. Full suite: 73 backend tests pass.
+   **One item this opens rather than closes:** the graph is now a live
+   disclosure of who associates with whom, with names attached, and no
+   member has consented to it. See [security.md](docs/security.md).
 3. **Reports use mock data, not the real database**: all three `/reports/*`
    PDF endpoints render from `backend/app/mock_members.py`'s single
    hardcoded fake member, never the real `members` table, and no frontend
@@ -95,9 +97,13 @@ change).
 1. Should the engagement score be capped at 10 (matching the CDC), or
    should the CDC's stated scale be revised? See
    [ADR-0003](docs/decisions/ADR-0003-no-score-ceiling.md).
-2. Is `/analytics/collaboration-graph` intended to ship? If so, it needs
-   one line added to `main.py` and the missing dependencies pinned in
-   `requirements.txt`.
+2. ~~Is `/analytics/collaboration-graph` intended to ship?~~ **Answered:
+   yes — shipped 2026-09-18.** The remaining question is a consent one, not
+   a code one: is the branch content to have inferred association data
+   between named members shown to the officer team? Until that is put to
+   them, treat the Collaboration page as officer-eyes-only.
+   A second open item: the endpoint reads `data/branch_activity.json`, not
+   Postgres, so the two member sources can drift.
 3. Which of the three unused mock member datasets, if any, is worth
    keeping, and why do all three exist?
 4. Is `activity_log` a feature still intended to be built (a per-member

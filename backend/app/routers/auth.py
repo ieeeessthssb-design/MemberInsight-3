@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, security
@@ -101,3 +101,49 @@ def login(credentials: schemas.UserLogin, db: Session = Depends(get_db)):
     _failed_logins.pop(email, None)
     token = security.create_access_token({"sub": user.email, "role": user.role})
     return {"access_token": token, "token_type": "bearer"}
+
+
+@router.get("/me", response_model=schemas.UserOut)
+def read_current_user(current_user: models.User = Depends(security.get_current_officer)):
+    """L'officier connecte. Le frontend ne stocke que le JWT brut et n'a aucun
+    autre moyen de savoir qui il affiche."""
+    return current_user
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    payload: schemas.PasswordChange,
+    current_user: models.User = Depends(security.get_current_officer),
+    db: Session = Depends(get_db),
+):
+    """Change le mot de passe de l'officier connecte.
+
+    Le mauvais mot de passe actuel alimente le meme compteur d'echecs que
+    /login : sans ca, un token vole donnerait un oracle sans limite pour
+    deviner le mot de passe de son proprietaire.
+
+    Les JWT deja emis restent valables jusqu'a leur expiration — ils sont
+    stateless et il n'existe aucune liste de revocation. Le frontend force donc
+    une reconnexion apres un changement reussi.
+    """
+    email = current_user.email
+
+    if len(_recent_failures(email)) >= FAILED_LOGIN_LIMIT:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Try again later.",
+        )
+
+    if not security.verify_password(payload.current_password, current_user.hashed_password):
+        _failed_logins[email].append(datetime.now(timezone.utc))
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=400, detail="The new password must differ from the current one."
+        )
+
+    _failed_logins.pop(email, None)
+    current_user.hashed_password = security.hash_password(payload.new_password)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

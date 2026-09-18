@@ -26,6 +26,19 @@ Definitions: see [glossary.md](glossary.md).
 | **No score ceiling** | — | `backend/app/scoring.py`: `final_score = max(SCORE_FLOOR, raw_total)` — floor only | every score-consuming endpoint and the frontend | **Divergence, not a constant**: the CDC states the score is "0–10". The code enforces only a floor. Live-verified: member 1 scored **11.5** via `GET /members/1/score` on 2026-09-15. See [docs/analytics/engagement-score.md](analytics/engagement-score.md) and [DOCS_STATUS.md](../DOCS_STATUS.md). |
 | `DEFAULT_REFERENCE_DATE` | `"2026-07-22"` | `backend/app/scoring.py`, overridable via `REFERENCE_DATE` env var, imported by both notebooks | every date-relative calculation across the API and notebooks | **Yes** — code comment explains it: fixed so the same data always yields the same score, rather than drifting with `date.today()`. |
 
+## Attrition model constants
+
+All in `backend/app/attrition.py`. Every one of them was **invented for the attrition feature**; no document fixes them, so each needs supervisor sign-off.
+
+| Constant | Value | Depends on it | Rationale in repo? |
+|---|---|---|---|
+| `RISK_BANDS` | low < 0.33 ≤ medium < 0.66 ≤ high | `risk_level` in `GET /members/{id}/attrition-risk`, the badge on the profile card | **Invented.** Equal thirds of the probability range. The backend alone owns them, so the frontend does not duplicate them (unlike the engagement bands below). |
+| `MIN_TRAIN_MEMBERS` | `10` | `insufficient_data` status | **Invented.** Below this, refuse to train rather than show a number. |
+| `MIN_PER_CLASS` | `5` (= `CV_FOLDS`) | `insufficient_data` status | **Required** by 5-fold stratified cross-validation, which needs at least 5 members per class. |
+| `CV_FOLDS` | `5` | model-quality metrics | **Invented**, a conventional default. |
+| `WEAK_AUC` | `0.6` | the `warning` field | **Invented.** Below this cross-validated AUC the card warns that the model barely beats chance (0.5). |
+| Attrition horizon | reuses `INACTIVITY_THRESHOLD_DAYS` (90) | the label and the eligibility rule | Reused, not new. See the row above. |
+
 ## Engagement bands (duplicated constant)
 
 | Constant | Value | Defined in | Agrees? |

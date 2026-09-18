@@ -133,11 +133,8 @@ python scripts/create_test_officer.py
 ## 7. Verify the install end to end
 
 ```bash
-pytest tests/ -q            # backend: 73 tests. 71 pass; 2 fail because
-                             # /analytics/collaboration-graph is unreachable
-                             # (a confirmed code defect, not an install
-                             # problem — see security.md)
-cd frontend && npm test -- --run   # 91/91 pass
+pytest tests/ -q            # backend: 73 tests, all passing
+cd frontend && npm test -- --run   # frontend: 106/106 pass
 ```
 
 Both commands were run in full during this documentation pass, against this

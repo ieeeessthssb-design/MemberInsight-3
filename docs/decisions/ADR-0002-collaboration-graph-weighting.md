@@ -16,9 +16,9 @@ recorded; the two numeric constants below are not).
 **Where it lives:** `backend/app/collaboration_graph.py`.
 
 **What depends on it:** every edge, and therefore every centrality and
-community-detection result, produced by `/analytics/collaboration-graph` —
-currently unreachable in the running app (see
-[security.md](../security.md)), but exercised directly by
+community-detection result, produced by `/analytics/collaboration-graph`,
+which is reachable in the running app and drives the frontend's
+Collaboration page. Exercised directly by
 `tests/test_collaboration_graph.py`.
 
 **Rationale recorded in the repository:**

@@ -7,18 +7,13 @@ from sklearn.cluster import KMeans
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.metrics import silhouette_score
 
+from .lists import parse_list as _split
 from .scoring import compute_engagement_score
 
 NUMERIC_FEATURES = [
     "n_events", "committee_role", "n_certifications",
     "n_grants", "n_skills", "engagement_score",
 ]
-
-
-def _split(text_value):
-    if not text_value:
-        return []
-    return [s.strip() for s in text_value.split(";") if s.strip()]
 
 
 def _raw_frame(members, reference_date):

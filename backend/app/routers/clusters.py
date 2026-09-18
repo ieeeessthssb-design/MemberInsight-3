@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..security import require_officer
-from ..models import Member
+from ..models import NOT_ARCHIVED, Member
 from ..clustering import build_feature_matrix, fit_kmeans, describe_clusters, name_clusters, NUMERIC_FEATURES
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -13,7 +13,10 @@ K = 4
 
 
 def _load_members(db: Session):
-    return db.query(Member).all()
+    # Les membres archives sont exclus du clustering : ils ne figurent plus
+    # dans le roster, donc les faire peser sur les centroides ferait diverger
+    # les groupes de ce que l'officier voit a l'ecran.
+    return db.query(Member).filter(NOT_ARCHIVED).all()
 
 
 @router.get("/clusters")

@@ -7,6 +7,10 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from . import models
+from .database import get_db
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / ".env")
@@ -70,3 +74,20 @@ def require_officer(payload: dict = Depends(get_current_user_payload)) -> dict:
     if payload.get("role") != "officer":
         raise HTTPException(status_code=403, detail="Officer access required")
     return payload
+
+
+def get_current_officer(
+    payload: dict = Depends(require_officer),
+    db: Session = Depends(get_db),
+) -> models.User:
+    """The officer's own row, for endpoints that act on the account itself.
+
+    `require_officer` only ever sees the decoded token, which is enough to
+    authorize a read but not to change a password. Loading the row here also
+    means a token issued to an account that has since been deleted stops
+    working immediately, rather than staying valid until it expires.
+    """
+    user = db.query(models.User).filter(models.User.email == payload["sub"]).first()
+    if user is None:
+        raise credentials_exception
+    return user

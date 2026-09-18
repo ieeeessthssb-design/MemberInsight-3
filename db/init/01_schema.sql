@@ -22,5 +22,6 @@ CREATE TABLE IF NOT EXISTS members (
     days_in_branch             INTEGER,
     semesters_in_branch        INTEGER,
     raw_score                  FLOAT,
-    engagement_score           FLOAT
+    engagement_score           FLOAT,
+    is_archived                BOOLEAN         NOT NULL DEFAULT FALSE
 );

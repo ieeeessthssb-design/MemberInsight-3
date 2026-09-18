@@ -44,6 +44,7 @@ PROTECTED_ROUTES = [
     "/members",
     "/members/999001",
     "/members/999001/score",
+    "/members/999001/attrition-risk",
     "/stats/overview",
     "/stats/by-year",
     "/stats/by-specialty",

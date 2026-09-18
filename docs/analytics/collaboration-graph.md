@@ -1,21 +1,21 @@
 # Collaboration Graph
 
-**Status:** present in the code, covered by its own passing-and-failing
-test file, but **not reachable in the running application** — its router is
-never registered in `backend/app/main.py`. Confirmed live: `GET
-/analytics/collaboration-graph` returns 404 regardless of authentication;
-`pytest tests/test_analytics_endpoint.py` fails exactly the two tests that
-expect this endpoint to exist (`2 failed, 71 passed`, 2026-09-15). This is
-documented as a present-and-broken bonus feature, not a working one — see
-[security.md](../security.md) and [api-reference.md](../api-reference.md).
-Bonus feature, CDC Section 3 bonus list ("Graphe de réseau : liens entre
-membres — collaborations, groupes de projet communs").
+**Status:** working end to end. `backend/app/routers/analytics.py` is
+registered in `backend/app/main.py`, the endpoint is officer-gated and
+reachable, and the frontend's **Collaboration** page
+(`frontend/src/pages/CollaborationPage.jsx`) renders it. All of
+`tests/test_analytics_endpoint.py` and `tests/test_collaboration_graph.py`
+pass. Bonus feature, CDC Section 3 bonus list ("Graphe de réseau : liens
+entre membres — collaborations, groupes de projet communs").
 
-**What question it would answer, if reachable:** which members collaborate
-closely, inferred from shared events and shared project groups, and which
-members act as bridges between otherwise-separate parts of the branch.
+**One caveat carried over:** it still reads a flat file, not Postgres (see
+below), so member names on this page can drift from the member table.
 
-**Data it would consume:** `data/branch_activity.json` — a flat file with
+**What question it answers:** which members collaborate closely, inferred
+from shared events and shared project groups, and which members act as
+bridges between otherwise-separate parts of the branch.
+
+**Data it consumes:** `data/branch_activity.json` — a flat file with
 `members`, `events` (each with an explicit `attendee_ids` list), and
 `project_groups` (each with a `member_ids` list). **Not the `members`
 Postgres table** — this is the one analytical endpoint that reads a JSON
@@ -55,11 +55,9 @@ Diagram (bipartite → projected graph mechanism):
 %% Caption: the two underlying node types (members, and events/project groups)
 %% and how the code collapses them into a single member-member graph, and
 %% concretely how group size affects the resulting edge weight.
-%% NOTE: this endpoint exists in the code and is covered by
-%% tests/test_analytics_endpoint.py, but is NOT registered in main.py and is
-%% therefore unreachable in the running application (confirmed: GET
-%% /analytics/collaboration-graph -> 404; 2 of the 4 tests in that file FAIL
-%% for exactly this reason when run against the live app). See security.md.
+%% NOTE: this endpoint is registered in main.py, officer-gated, reachable in
+%% the running application, and covered by tests/test_analytics_endpoint.py
+%% (all passing). It reads data/branch_activity.json, not Postgres.
 flowchart TB
     subgraph bipartite["Bipartite source data (data/branch_activity.json)"]
         M1((member 3)):::m
@@ -117,6 +115,32 @@ flowchart TB
   generator) — there is no live event/attendance system feeding this graph;
   it cannot reflect real branch activity as it happens.
 
+## Frontend rendering
+
+`CollaborationPage.jsx` fetches the endpoint and hands its nodes/edges to
+`CollaborationGraph.jsx`, which owns two pieces of client-side logic not
+present in the backend:
+
+- **Layout** (`frontend/src/lib/forceLayout.js`): a small hand-rolled
+  force-directed simulation (repulsion between all node pairs, attraction
+  along edges scaled by weight, gravity toward the canvas centre), run
+  synchronously to a fixed number of iterations rather than animated —
+  the graph is branch-sized (tens of nodes), so it settles in milliseconds.
+  The PRNG seed (`DEFAULT_LAYOUT_OPTIONS.seed`) is fixed, so the same
+  payload always lays out identically instead of reshuffling on every
+  re-render.
+- **Colour** (`frontend/src/lib/graphColors.js`): community indexes are
+  mapped to a fixed categorical palette (`COMMUNITY_COLORS`), cycling if
+  there are more communities than colours; a `null`/`undefined` community
+  (an isolated member, per the backend's remapping described above) always
+  renders as neutral grey (`ISOLATED_COLOR`), not as its own category. Both
+  the SVG canvas and the ranked side tables import this module, so a given
+  member is the same colour in both.
+
+Both modules are exported separately from the component file (rather than
+inlined) because a module that exports React components should export only
+components, for Fast Refresh.
+
 ## Limitations this output does not support (would apply if reachable)
 
 - **Consent**: the endpoint's own docstring states this plainly — a
@@ -135,12 +159,16 @@ flowchart TB
   across enough shared events — the model cannot distinguish "sat in the
   same room repeatedly" from "worked together."
 
-## How to reproduce (once registered — currently unreachable)
+## How to reproduce
 
-The fix that would make this reachable — adding `app.include_router(analytics.router)`
-to `backend/app/main.py` — is a code change and is explicitly **not** made
-by this documentation pass, per this plan's rule against changing code to
-make documentation simpler. To inspect the method directly instead:
+Against the running app, as an officer:
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8000/analytics/collaboration-graph?min_weight=0.25" | head
+```
+
+Or inspect the method directly, without the API:
 
 ```bash
 cd backend

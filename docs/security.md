@@ -70,10 +70,19 @@ safe to expose beyond a local network.
   expired token requires a fresh login. The frontend proactively logs the
   user out client-side at the token's own `exp` (`AuthContext`'s `setTimeout`),
   independent of the server ever rejecting anything.
-- **No account recovery, no email verification, no password reset** exist
-  anywhere in the code — confirmed absent from `backend/app/routers/auth.py`
-  (only `signup` and `login` are defined) and from a repository-wide search
-  for `reset`/`forgot`/`verify`.
+- **Self-service password change exists; account *recovery* does not.**
+  `POST /auth/change-password` lets a signed-in officer change their own
+  password (current password required). There is still **no password reset, no
+  account recovery and no email verification** — an officer who forgets their
+  password has no path back in without direct database access
+  (`scripts/create_test_officer.py` resets one locally).
+- **A password change does not revoke existing tokens.** They are stateless
+  JWTs and there is no denylist, so a token issued before the change stays
+  valid for the rest of its 60-minute life. The frontend signs the officer out
+  after a successful change, but that is a client-side courtesy, not an
+  enforcement: a token already copied elsewhere keeps working until it expires.
+  Closing this properly needs a token version/issued-at check against the user
+  row, or a denylist.
 
 ## Authorization
 
@@ -87,9 +96,20 @@ safe to expose beyond a local network.
 - **Confirmed by testing, endpoint by endpoint** (not inferred from route
   names): every `/members*`, every `/stats/*`, every `/analytics/clusters*`,
   and every `/reports/*` endpoint returns 401 with no token and 200 with a
-  valid officer token. `/analytics/collaboration-graph` is coded with the
-  same `require_officer` dependency but is unreachable (404) because its
-  router is never registered — see [api-reference.md](api-reference.md).
+  valid officer token.
+- **The write surface carries the same guard.** Every route added for officer
+  member management — `POST/PATCH/DELETE /members`, `/members/{id}/restore`,
+  the skills, certifications and activities routes, plus `GET /auth/me` and
+  `POST /auth/change-password` — depends on `require_officer` and was verified
+  to return 401 anonymously and 403 for a non-officer token. Asserted in
+  `tests/test_members_crud.py` and `tests/test_auth_password.py` so a new route
+  added without the guard fails the suite.
+- **`get_current_officer` closes a gap the read-only routes still have.** The
+  two account endpoints resolve the token to the officer's `users` row, so a
+  token for a deleted account stops working at once. Every other protected
+  route still trusts the token's claims alone and would accept it until expiry. `/analytics/collaboration-graph` carries the same
+  `require_officer` dependency and, now that its router is registered,
+  behaves the same way — see [api-reference.md](api-reference.md).
 - **Signup gate, layered:** `OFFICER_SIGNUP_CODE` must be set (fail-closed:
   unset disables signup entirely, confirmed live — 503) → submitted code
   must match (`secrets.compare_digest`, timing-safe) → email must be in the
@@ -104,13 +124,17 @@ safe to expose beyond a local network.
 
 ## Rate limiting
 
-- Login only: 5 failed attempts per email per 15-minute window → 429
+- Login **and password change**: 5 failed attempts per email per 15-minute
+  window → 429. Both feed the same in-process counter, so a stolen token cannot
+  be used to brute-force the account's current password through
+  `/auth/change-password`. Original measurement, login:
   (confirmed live: 6 consecutive bad-password attempts returned
   `401 401 401 401 401 429`). **In-process state** (a plain Python dict) —
   the code's own comment states this resets on restart and is not shared
   across worker processes; not suitable as-is for a multi-worker deployment.
-- **No rate limiting anywhere else** — `/auth/signup`, and every other
-  endpoint, has no throttling.
+- **No rate limiting anywhere else** — `/auth/signup`, the member write
+  routes, and every other endpoint have no throttling. An authenticated officer
+  can create or archive members as fast as they can issue requests.
 
 ## CORS
 
@@ -128,7 +152,31 @@ configured anywhere in the repository.
 | CSV export | `frontend/src/csvExport.js` builds a CSV string client-side from whatever is currently filtered in the browser, then triggers a browser download via a `Blob` + `<a download>` + synthetic click. No server endpoint is involved — the officer's own browser writes the file to local disk. | Read directly from source; covered by frontend tests (`MemberExport.test.jsx`, `csvExport.test.js`), which pass. |
 | PDF report download | `GET /reports/monthly|post-event|travel-grant` returns `Content-Disposition: attachment`. | Captured live: 200, `application/pdf`, real file bytes. **Currently only exposes the one hardcoded mock member**, not real data — see [api-reference.md](api-reference.md). |
 | API responses in general | Any authenticated officer can retrieve the **entire** `members` table via `GET /members` in one unfiltered call — there is no per-request limit, and no field-level restriction (every column is always returned). | Captured live. |
-| Collaboration graph | Would expose inferred association data between named members (`/analytics/collaboration-graph`'s own docstring calls this "more disclosive than the member table it's built from... reveals who associates with whom, which no member consented to have published") — but is currently unreachable, so this exposure does not currently exist in the running app. | Confirmed 404 live; code and its self-assessment read directly from `backend/app/routers/analytics.py`. |
+| Collaboration graph | **Live exposure.** `/analytics/collaboration-graph` exposes inferred association data between named members — its own docstring calls this "more disclosive than the member table it's built from... reveals who associates with whom, which no member consented to have published" — and the Collaboration page renders it with names attached. It is officer-only (`require_officer`), but that is the only control: there is no member opt-out and no consent record. **This should be put to the branch before the graph is shown outside the officer team.** | Code and its self-assessment read directly from `backend/app/routers/analytics.py`; officer-gating confirmed by `tests/test_analytics_endpoint.py`. |
+
+## Data modification paths (new with officer write access)
+
+Until member CRUD was added, an officer could only ever *read*. The write
+surface is worth stating explicitly alongside the read one:
+
+| Path | What it can change | Guard |
+|---|---|---|
+| `POST/PATCH /members`, `/members/{id}` | Any member field except `member_id` and the live-computed score columns | Officer JWT |
+| `DELETE /members/{id}` | Hides a member from every read path (`is_archived`); reversible via `/restore`, no data destroyed — [ADR-0007](decisions/ADR-0007-soft-delete-members.md) | Officer JWT |
+| Skills / certifications routes | The `";"`-delimited columns; certifications feed the engagement score | Officer JWT |
+| Activities routes | `activity_log` rows, plus the member's counters and `last_activity_date` — so they move the engagement score | Officer JWT |
+| `POST /auth/change-password` | The officer's own password hash, nobody else's | Officer JWT + current password + throttle |
+
+**No audit trail exists.** Nothing records *which* officer created, edited or
+archived a member: the routes do not write the caller's identity anywhere, and
+`users` has no link to `members`. With a handful of trusted officers sharing one
+role this is consistent with the rest of the design, but it means an unwanted
+change cannot be attributed after the fact. Adding one would mean a new table,
+or columns on `members`, fed from `require_officer`'s payload.
+
+**No officer can be stopped from editing anything.** `position`
+(chair/vice-chair/…) is still authorization-inert, so every officer has the
+same write access as every other.
 
 ## Confidentiality obligation (CDC)
 

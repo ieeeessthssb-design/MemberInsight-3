@@ -46,5 +46,24 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # Browser-facing backend URL, baked in at build time (Vite). Points at
+        # the host-published backend port, not the in-network service name —
+        # the browser, not the container, is what resolves this.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: memberinsight_frontend
+    restart: unless-stopped
+    ports:
+      # Host port kept at 5173 so it matches the backend's CORS allowlist
+      # (http://localhost:5173, see backend/app/main.py) even though nginx
+      # inside the container listens on 80.
+      - "5173:80"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:

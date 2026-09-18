@@ -139,7 +139,7 @@ classDiagram
     ClusteringService ..> Member
 
     class CollaborationGraphService {
-        <<module: app/collaboration_graph.py — endpoint not registered, see security.md>>
+        <<module: app/collaboration_graph.py — reads a flat file, not Postgres>>
         +build_graph(data, weighting)
         +prune_weak_edges(G, min_weight)
         +compute_centrality(G)

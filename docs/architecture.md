@@ -61,11 +61,47 @@ flowchart TB
 
 | Component | Responsibility | Confirmed by |
 |---|---|---|
-| **React SPA** (`frontend/`, Vite + React 19 + Recharts + Tailwind) | All rendering, all client-side search/filter/CSV-export logic, JWT storage and expiry handling. Talks to the backend exclusively over HTTP/JSON. | `frontend/src/App.jsx`, `pages/*.jsx`; 91/91 frontend tests pass (`npm test`, 2026-09-15). |
+| **React SPA** (`frontend/`, Vite + React 19 + Recharts + Tailwind) | All rendering, all client-side search/filter/CSV-export logic, JWT storage and expiry handling. Talks to the backend exclusively over HTTP/JSON. Served either by the host's `npm run dev` (live-reload) or, since `frontend/Dockerfile` was added, by a containerized `nginx` serving the built `dist/` — see [operations/deploy.md](operations/deploy.md). | `frontend/src/App.jsx`, `pages/*.jsx`; 91/91 frontend tests pass (`npm test`, 2026-09-15). |
 | **FastAPI backend** (`backend/app/`) | Authentication/authorization, the engagement-score formula, all statistics aggregation, clustering, PDF report generation. Stateless per-request except the in-process login-throttle dict. | `backend/app/main.py`; live `GET /openapi.json`, 17 route operations confirmed reachable. |
 | **PostgreSQL 16** (Docker, `db/init/01_schema.sql` + SQLAlchemy `create_all()`) | Sole persistent store: `members`, `users`, `activity_log` (unused — see [data-model.md](data-model.md)). | `docker ps` (container `memberinsight_db`, healthy); live schema inspection. |
 | **Jupyter notebooks** (`notebooks/`) | Offline data-cleaning and scoring pipeline that *produces* the CSV the backend seeds from. **Not part of the running application** — no notebook is invoked by the API at request time. | `backend/app/seed.py` reads a static CSV, not a notebook; confirmed by the notebooks' own "Input/Output" markdown headers. |
 | **`data/` generation scripts** (`generate_branch_activity.py`, `count_pairs.py`, `build_naive_graph.py`, `generate_activity_log.py`) | One-off, developer-run generators for synthetic fixtures. Not invoked by the running app. | Read directly; none imported by `backend/app` or `frontend/src`. |
+
+## Startup sequence
+
+`backend/app/main.py` runs five steps in a fixed order at import time, before
+any request is served:
+
+```
+Base.metadata.create_all(bind=engine)   # adds `users` if missing; never alters an existing table
+run_startup_migrations(engine)          # backend/app/migrations.py — DDL for columns create_all() can't add
+seed_members()                          # backend/app/seed.py — idempotent, skipped if `members` has rows
+sync_member_id_sequence(engine)         # re-syncs the PK sequence after seed's explicit member_ids
+backfill_engagement_scores(SessionLocal)# fills engagement_score/raw_score for any pre-existing NULL rows
+```
+
+This project has no Alembic (or other migration tool). The schema instead
+comes from two places that never overlap: `db/init/01_schema.sql`, which
+Postgres only plays on a *volume with no existing data*, and
+`Base.metadata.create_all()`, which creates missing tables but never alters
+an existing one. `backend/app/migrations.py` exists to close the resulting
+gap — adding a column to `members` on an already-seeded database goes
+through neither of those paths otherwise. It is a short, hand-maintained
+list of idempotent DDL statements (`ADD COLUMN IF NOT EXISTS`, currently just
+`members.is_archived` — see [ADR-0007](decisions/ADR-0007-soft-delete-members.md))
+replayed on every startup, in the same idempotent-work-at-import spirit as
+`seed_members()`, rather than a full migration framework for what is so far
+one statement. A failed statement is logged and swallowed rather than
+raised, so the backend can still serve read routes even if a DDL is rejected
+(for example, insufficient privileges on a managed Postgres instance).
+
+`migrations.py` also owns two related startup fixups that aren't schema
+changes: `sync_member_id_sequence` (because `seed.py` inserts explicit
+`member_id`s without advancing the sequence behind them, so the first
+`POST /members` on a freshly seeded database would otherwise collide on the
+primary key) and `backfill_engagement_scores` (a one-time catch-up for rows
+written before scores were persisted on write, per `routers/members.py`;
+its `IS NULL` filter makes every later restart a no-op).
 
 ## Request flow (typical: officer views the dashboard)
 
@@ -150,10 +186,11 @@ model from scratch on every request (`db.query(Member).all()` then
 
 `backend/app/routers/analytics.py` (the collaboration-graph endpoint) reads
 `data/branch_activity.json` directly from disk on every call — it does
-**not** query Postgres at all, unlike every other analytics endpoint. This
-is consistent with the endpoint's broader isolation from the rest of the
-running application: it is also the one router never registered in
-`main.py` (see [security.md](security.md)).
+**not** query Postgres at all, unlike every other analytics endpoint. The
+router is now registered and the endpoint is reachable, but this data-source
+split remains: the member names shown on the Collaboration page come from
+that flat file, so a member edited in the database will not change there.
+Reconciling the two sources is outstanding work.
 
 ## Deployment topology
 
@@ -313,7 +350,7 @@ classDiagram
     ClusteringService ..> Member
 
     class CollaborationGraphService {
-        <<module: app/collaboration_graph.py — endpoint not registered, see security.md>>
+        <<module: app/collaboration_graph.py — reads a flat file, not Postgres>>
         +build_graph(data, weighting)
         +prune_weak_edges(G, min_weight)
         +compute_centrality(G)

@@ -47,3 +47,15 @@ class Member(Base):
     semesters_in_branch = Column(Integer)
     raw_score = Column(Float)
     engagement_score = Column(Float)
+    # Suppression douce : DELETE /members/{id} met ce drapeau a True au lieu
+    # d'effacer la ligne, pour qu'un retrait accidentel reste rattrapable
+    # (POST /members/{id}/restore). Toutes les lectures — roster, /stats/*,
+    # clustering — filtrent dessus. Voir ADR-0007.
+    is_archived = Column(Boolean, nullable=False, server_default="false", default=False)
+
+
+# A une seule definition du "membre visible", a reutiliser dans chaque lecture
+# (roster, /stats/*, clustering). Sans ca, un membre archive disparaitrait du
+# tableau mais continuerait a compter dans les statistiques, et les deux ecrans
+# se contrediraient.
+NOT_ARCHIVED = Member.is_archived.is_(False)

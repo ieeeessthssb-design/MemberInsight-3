@@ -19,8 +19,8 @@ flowchart LR
     Officer --> UC6["Search & filter members\n(client-side, in the browser)"]
     Officer --> UC7["Export filtered members to CSV\n(client-side download)"]
     Officer --> UC8["View clusters\n(/analytics/clusters,\n/analytics/clusters/summary)"]
-    Officer --> UC9["Download PDF reports\n(/reports/monthly, /post-event,\n/travel-grant — served from\nhardcoded mock data, not the DB)"]
-    Officer -.->|"coded but unreachable —\nrouter never registered"| UC10["View collaboration graph\n(/analytics/collaboration-graph)"]
-
-    classDef unreachable stroke-dasharray: 5 5,fill:#fef3c7,stroke:#b45309;
-    class UC10 unreachable;
+    Officer --> UC9["Download PDF reports\n(/reports/monthly, /post-event,\n/travel-grant)"]
+    Officer --> UC11["Manage the roster\n(add / edit members, archive & restore —\nPOST, PATCH, DELETE /members)"]
+    Officer --> UC12["Maintain a member's skills,\ncertifications and activities\n(/members/{id}/skills, /certifications,\n/activities)"]
+    Officer --> UC13["Change own password\n(/auth/me, /auth/change-password)"]
+    Officer --> UC10["View collaboration graph\n(/analytics/collaboration-graph)"]

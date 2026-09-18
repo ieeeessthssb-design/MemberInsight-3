@@ -119,6 +119,28 @@ def test_pruning_removes_only_edges_below_threshold(tiny_data):
         assert d["weight"] >= threshold
 
 
+def test_pruning_keeps_an_edge_exactly_at_the_threshold():
+    """Companion to test_pruning_removes_only_edges_below_threshold: that
+    test only checks edges the fixture happens to produce, none of which
+    land exactly on the 0.3 threshold, so it cannot tell a strict '<' from
+    a non-strict '<=' comparison apart. Built directly with networkx here
+    (bypassing build_graph) to control the boundary edge's weight exactly.
+    prune_weak_edges' own docstring says "removed edges below min_weight",
+    i.e. strictly below -- an edge whose weight equals the threshold must
+    survive."""
+    import networkx as nx
+
+    G = nx.Graph()
+    G.add_nodes_from([1, 2, 3, 4])
+    G.add_edge(1, 2, weight=0.3, distance=1 / 0.3, shared=1)   # exactly at threshold
+    G.add_edge(3, 4, weight=0.29999, distance=1 / 0.29999, shared=1)  # one step below
+
+    H = prune_weak_edges(G, min_weight=0.3)
+
+    assert H.has_edge(1, 2), "an edge exactly at the threshold must not be pruned"
+    assert not H.has_edge(3, 4), "an edge just below the threshold must be pruned"
+
+
 def test_betweenness_uses_distance_not_weight(tiny_data):
     """Reproduces the Step 7 inversion bug directly: betweenness
     computed on distance and on weight must NOT always agree, proving

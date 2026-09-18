@@ -2,6 +2,8 @@ import datetime
 import os
 from dataclasses import dataclass
 
+from .lists import LIST_SEPARATOR, parse_list
+
 INACTIVITY_THRESHOLD_DAYS = 90       # confirmé par le notebook
 SEMESTER_LENGTH_DAYS = 182            # confirmé par le notebook
 SCORE_FLOOR = 0.0
@@ -16,14 +18,11 @@ REFERENCE_DATE = datetime.date.fromisoformat(
     os.getenv("REFERENCE_DATE") or DEFAULT_REFERENCE_DATE
 )
 
-CERT_SEPARATOR = ";"  # ⚠️ à confirmer — notebook utilise ';', pas ','
-
-
-def _parse_list(text: str | None) -> list[str]:
-    """Convertit 'IEEE-101; PMP' en ['IEEE-101', 'PMP']."""
-    if not text or not text.strip():
-        return []
-    return [item.strip() for item in text.split(CERT_SEPARATOR) if item.strip()]
+# Le separateur et le parsing vivent maintenant dans `lists.py` (ADR-0001,
+# option (a)). Les deux alias restent exportes ici : les notebooks et les tests
+# importent `CERT_SEPARATOR` / `_parse_list` depuis ce module.
+CERT_SEPARATOR = LIST_SEPARATOR
+_parse_list = parse_list
 
 
 @dataclass

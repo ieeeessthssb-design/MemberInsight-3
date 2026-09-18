@@ -50,11 +50,11 @@ flowchart LR
     Officer --> UC6["Search & filter members\n(client-side, in the browser)"]
     Officer --> UC7["Export filtered members to CSV\n(client-side download)"]
     Officer --> UC8["View clusters\n(/analytics/clusters,\n/analytics/clusters/summary)"]
-    Officer --> UC9["Download PDF reports\n(/reports/monthly, /post-event,\n/travel-grant — served from\nhardcoded mock data, not the DB)"]
-    Officer -.->|"coded but unreachable —\nrouter never registered"| UC10["View collaboration graph\n(/analytics/collaboration-graph)"]
-
-    classDef unreachable stroke-dasharray: 5 5,fill:#fef3c7,stroke:#b45309;
-    class UC10 unreachable;
+    Officer --> UC9["Download PDF reports\n(/reports/monthly, /post-event,\n/travel-grant)"]
+    Officer --> UC11["Manage the roster\n(add / edit members, archive & restore —\nPOST, PATCH, DELETE /members)"]
+    Officer --> UC12["Maintain a member's skills,\ncertifications and activities\n(/members/{id}/skills, /certifications,\n/activities)"]
+    Officer --> UC13["Change own password\n(/auth/me, /auth/change-password)"]
+    Officer --> UC10["View collaboration graph\n(/analytics/collaboration-graph)"]
 ```
 (source: [docs/diagrams/use-case.mmd](diagrams/use-case.mmd))
 
@@ -62,8 +62,7 @@ flowchart LR
 
 Status values used below: **present & working** (confirmed by executing
 it), **present & broken** (code exists, confirmed not to work as intended),
-**present, unreachable** (code exists, cannot currently be invoked in the
-running app), **absent** (no implementation found).
+**absent** (no implementation found).
 
 | CDC requirement (Projet 3) | Level | Implementing component | Documenting file | Status |
 |---|---|---|---|---|
@@ -77,9 +76,13 @@ running app), **absent** (no implementation found).
 | Recherche (nom, spécialité, année, compétence, engagement) | MVP | `frontend/src/memberSearch.js` + `MemberSearch.jsx` (entirely client-side; no backend query parameters exist) | [architecture.md](architecture.md), [docs/diagrams/search-filter-export-sequence.mmd](diagrams/search-filter-export-sequence.mmd) | **Present & working** |
 | Filtres combinables | MVP | Same as above | Same | **Present & working** |
 | Export CSV | MVP | `frontend/src/csvExport.js` (client-side, browser download) | [security.md](security.md) (data-exit path) | **Present & working** |
+| Gestion des membres (ajout, modification, suppression) | MVP | `POST`/`PATCH`/`DELETE /members` + `MemberFormDialog.jsx`, `ConfirmDialog.jsx` on `MembersPage.jsx` | [api-reference.md](api-reference.md), [ADR-0007](decisions/ADR-0007-soft-delete-members.md) | **Present & working** — removal is a reversible archive, not a hard delete |
+| Gestion des compétences / certifications d'un membre | MVP | `/members/{id}/skills`, `/members/{id}/certifications` + `MemberProfileCard.jsx` | [api-reference.md](api-reference.md) | **Present & working** |
+| Saisie des activités d'un membre | MVP | `/members/{id}/activities` + `MemberActivitySection.jsx`; first consumer of `activity_log`, and the only write path to `last_activity_date` | [data-model.md](data-model.md) | **Present & working** |
+| Gestion du compte officier (changement de mot de passe) | MVP | `GET /auth/me`, `POST /auth/change-password` + `AccountPage.jsx` | [security.md](security.md) | **Present & working** — no password *reset*/recovery exists |
 | Rapports PDF automatiques (mensuel, post-événement, Travel Grant) | Bonus | `GET /reports/monthly`, `/post-event`, `/travel-grant` + `backend/app/reports.py` (ReportLab) | [docs/diagrams/report-generation-sequence.mmd](diagrams/report-generation-sequence.mmd), [api-reference.md](api-reference.md) | **Present & broken** — confirmed to render from a hardcoded single mock member, never the real `members` table; no frontend page calls these endpoints. |
-| Graphe de réseau (collaborations, groupes de projet) | Bonus | `backend/app/collaboration_graph.py` + `backend/app/routers/analytics.py` | [docs/analytics/collaboration-graph.md](analytics/collaboration-graph.md) | **Present, unreachable** — its router is never registered in `main.py`; confirmed 404 live, and by 2 failing tests. |
-| Prédiction d'attrition (ML simple) | Bonus | — | [DOCS_STATUS.md](../DOCS_STATUS.md) | **Absent** — no attrition/prediction model or endpoint found anywhere in the repository. |
+| Graphe de réseau (collaborations, groupes de projet) | Bonus | `backend/app/collaboration_graph.py` + `backend/app/routers/analytics.py` + `CollaborationPage.jsx` | [docs/analytics/collaboration-graph.md](analytics/collaboration-graph.md) | **Present & working** — router registered, reachable as officer, surfaced on the Collaboration page. Still reads `data/branch_activity.json`, not Postgres. |
+| Prédiction d'attrition (ML simple) | Bonus | `GET /members/{id}/attrition-risk` + `backend/app/attrition.py` + `AttritionRiskCard.jsx` on `MemberProfilePage.jsx` | [docs/analytics/attrition.md](analytics/attrition.md) | **Present & working** — logistic-regression classifier trained at request time on the live roster; see the linked doc for the model, its status states, and known limits. |
 | Clustering (k-means, profils similaires) | Bonus | `backend/app/clustering.py` + `GET /analytics/clusters*` | [docs/analytics/clustering.md](analytics/clustering.md) | **Present & working**, once the missing `scikit-learn`/`networkx` dependencies are installed — see [DOCS_STATUS.md](../DOCS_STATUS.md) for the confirmed defect in the documented install path. |
 
 ## What the system does not do
@@ -89,7 +92,12 @@ running app), **absent** (no implementation found).
   full-roster fetch filtered in the browser (see
   [architecture.md](architecture.md)'s scaling-limit note).
 - No hosted/production deployment — see [operations/deploy.md](operations/deploy.md).
-- No email verification, password reset, or account recovery.
+- No email verification, password reset, or account recovery. (An officer can
+  change their own password, but only while signed in.)
+- No audit trail: nothing records which officer created, edited or archived a
+  member.
+- No officer-account management in the app — officers are still created only
+  through the allowlisted `/auth/signup` flow.
 - No persisted history of a member's score or cluster assignment over time
   — every value is recomputed live, on every request.
 

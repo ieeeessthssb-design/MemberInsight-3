@@ -1,0 +1,30 @@
+%% Sequence diagram — member search, filtering and CSV export, AS IMPLEMENTED.
+%% Caption: confirms filtering/search is entirely CLIENT-SIDE (the backend
+%% has no query/filter parameters on GET /members at all — read from
+%% backend/app/routers/members.py, which takes no query params), and shows
+%% exactly where data leaves the application (a file written to the
+%% officer's own machine via a browser download, never a network call).
+sequenceDiagram
+    actor O as Officer
+    participant UI as OverviewPage / MemberSearch.jsx
+    participant API as FastAPI GET /members
+    participant DB as PostgreSQL
+
+    O->>UI: opens Overview page
+    UI->>API: GET /members (Bearer token, no query params)
+    API->>DB: SELECT * FROM members
+    DB-->>API: all rows
+    API-->>UI: 200 [MemberOut, ...]  (full roster, every field)
+    Note over UI: entire roster now held in browser memory/state
+
+    loop every keystroke / filter change (text, engagement level, year,\nspecialty, min/max score)
+        O->>UI: types or picks a filter
+        UI->>UI: memberSearch.js searchMembers(members, query)\n(pure in-memory Array.filter — no network call)
+        UI-->>O: re-renders the filtered list
+    end
+
+    O->>UI: clicks "Export CSV"
+    UI->>UI: csvExport.js buildCsvContent(filteredResults)\n(client-side string building, formula-injection guarded)
+    UI->>UI: downloadCsv() creates a Blob + <a download> + click()
+    UI-->>O: browser Save dialog — file written to local disk
+    Note over UI,O: DATA EXIT POINT: filtered member data leaves the\napplication's control as a local CSV file. No server\nendpoint is involved in the export itself.

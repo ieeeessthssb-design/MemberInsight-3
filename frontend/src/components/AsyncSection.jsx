@@ -1,6 +1,10 @@
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+
 function defaultIsEmpty(data) {
   return Array.isArray(data) && data.length === 0;
-}   
+}
 
 export default function AsyncSection({
     state,
@@ -11,25 +15,28 @@ export default function AsyncSection({
 }){
     if (state.loading){
         return (
-            <p role="status" aria-live="polite" className="async-loading">
-                {loadingMessage}
-            </p>
+            <div role="status" aria-live="polite" className="async-loading space-y-2">
+                <span className="sr-only">{loadingMessage}</span>
+                <Skeleton className="h-24 w-full" />
+            </div>
         );
     }
 
     if (state.error) {
         return (
-        <div role="alert" className="async-error">
-            <p>{state.error.message}</p>
-            <button type="button" onClick={state.refetch}>
-            Retry
-            </button>
-        </div>
+        <Alert role="alert" variant="destructive" className="async-error">
+            <AlertDescription className="flex items-center justify-between gap-4">
+              <p>{state.error.message}</p>
+              <Button type="button" size="sm" variant="outline" onClick={state.refetch}>
+                Retry
+              </Button>
+            </AlertDescription>
+        </Alert>
         );
     }
 
     if (isEmpty(state.data)) {
-        return <p className="async-empty">{emptyMessage}</p>;
+        return <p className="async-empty text-sm text-muted-foreground">{emptyMessage}</p>;
     }
 
     return children(state.data);

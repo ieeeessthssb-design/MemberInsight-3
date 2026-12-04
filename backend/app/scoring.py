@@ -1,18 +1,28 @@
 import datetime
+import os
 from dataclasses import dataclass
+
+from .lists import LIST_SEPARATOR, parse_list
 
 INACTIVITY_THRESHOLD_DAYS = 90       # confirmé par le notebook
 SEMESTER_LENGTH_DAYS = 182            # confirmé par le notebook
 SCORE_FLOOR = 0.0
 
-CERT_SEPARATOR = ";"  # ⚠️ à confirmer — notebook utilise ';', pas ','
+# Single reference date for seniority and inactivity, shared by the API and
+# both notebooks (they import it from here). Scoring against today() made the
+# same data give different scores and active counts from one day to the next,
+# so no published number could be regenerated. Override with the
+# REFERENCE_DATE env var (YYYY-MM-DD) when the dataset is refreshed.
+DEFAULT_REFERENCE_DATE = "2026-07-22"
+REFERENCE_DATE = datetime.date.fromisoformat(
+    os.getenv("REFERENCE_DATE") or DEFAULT_REFERENCE_DATE
+)
 
-
-def _parse_list(text: str | None) -> list[str]:
-    """Convertit 'IEEE-101; PMP' en ['IEEE-101', 'PMP']."""
-    if not text or not text.strip():
-        return []
-    return [item.strip() for item in text.split(CERT_SEPARATOR) if item.strip()]
+# Le separateur et le parsing vivent maintenant dans `lists.py` (ADR-0001,
+# option (a)). Les deux alias restent exportes ici : les notebooks et les tests
+# importent `CERT_SEPARATOR` / `_parse_list` depuis ce module.
+CERT_SEPARATOR = LIST_SEPARATOR
+_parse_list = parse_list
 
 
 @dataclass
@@ -36,7 +46,7 @@ def compute_engagement_score(
     last_activity_date: datetime.date | None,
     reference_date: datetime.date | None = None,
 ) -> ScoreResult:
-    reference_date = reference_date or datetime.date.today()
+    reference_date = reference_date or REFERENCE_DATE
 
     events_points = events_attended * 1.0
     committee_points = committee_roles * 2.0

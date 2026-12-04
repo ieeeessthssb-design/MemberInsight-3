@@ -1,0 +1,21 @@
+%% Data flow diagram — the multi-step transformation pipeline, AS BUILT.
+%% Caption: each stage as it actually exists in the repo, the file/module
+%% that owns it, and the TWO DIVERGENT paths that load Postgres — only one
+%% of which produces scored data, confirmed by comparing seed.py and
+%% scripts/load_members.py, and by the live DB holding 45 rows while the
+%% checked-in members_scored.csv has 50 (see datasets.md).
+flowchart LR
+    A["data/member_synthetic.csv\n(raw synthetic input)"] -->|"notebooks/01_load_and_clean.ipynb\nparses dates, splits ';' lists,\nderives cert_count/skills_count"| B["data/members_cleaned.csv"]
+    B -->|"notebooks/scoring_pipeline.ipynb\napplies backend.app.scoring formula,\nREFERENCE_DATE = 2026-07-22"| C["data/members_scored.csv\n(50 rows, incl. raw_score/engagement_score\n/is_inactive/days_in_branch/semesters_in_branch)"]
+
+    C -->|"backend/app/seed.py: seed_members()\nruns on every backend startup;\nidempotent — SKIPPED once `members` has rows"| DB[("Postgres `members` table")]
+    B -->|"scripts/load_members.py\nmanual, run by a developer;\nTRUNCATEs and reloads — NO scores,\nNO cert_count/skills_count/is_inactive columns set"| DB
+
+    DB2["data/local-45row-backup/*.csv\n(unlabelled backup snapshot;\nno script or doc references it)"] -.->|"no consumer found in the repo"| X["? unknown"]
+
+    subgraph confirmed["Confirmed live, 2026-09-15"]
+        direction TB
+        NOTE["GET /stats/overview -> total_members = 45\nmembers_scored.csv has 50 data rows\n=> the live DB was seeded from an EARLIER csv\n(45 rows, matching local-45row-backup), before\nmembers_scored.csv was updated to 50. seed_members()\nis a no-op on a non-empty table, so re-seeding never\nself-corrects this — see datasets.md."]
+    end
+
+    style confirmed fill:#fee2e2,stroke:#b91c1c

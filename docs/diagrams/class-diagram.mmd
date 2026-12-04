@@ -1,0 +1,158 @@
+%% Backend domain class diagram — AS BUILT.
+%% Caption: request/response models (Pydantic), the persistence models
+%% (SQLAlchemy), and the analytical service modules, and how they relate.
+classDiagram
+    class Member {
+        <<SQLAlchemy model>>
+        +int member_id
+        +str name
+        +date join_date
+        +str year
+        +str specialty
+        +int events_attended
+        +int committee_roles
+        +str certifications
+        +int cert_count
+        +int travel_grant_applications
+        +date last_activity_date
+        +str skills
+        +int skills_count
+        +bool is_inactive
+        +int days_in_branch
+        +int semesters_in_branch
+        +float raw_score
+        +float engagement_score
+    }
+
+    class User {
+        <<SQLAlchemy model>>
+        +int id
+        +str email
+        +str hashed_password
+        +str role
+        +str position
+    }
+
+    class ActivityLogEntry {
+        <<SQLAlchemy model — orphaned, no reader>>
+        +int id
+        +int member_id
+        +str activity_type
+        +str name
+        +date date
+        +str status
+    }
+    ActivityLogEntry --> Member : member_id FK
+
+    class MemberOut {
+        <<Pydantic response model>>
+        +int member_id
+        +str name
+        +date join_date
+        +List~str~ certifications
+        +List~str~ skills
+        +float engagement_score
+    }
+    class ScoreBreakdown {
+        <<Pydantic response model>>
+        +float events_points
+        +float committee_points
+        +float certification_points
+        +float travel_grant_points
+        +float seniority_points
+        +float inactivity_penalty
+        +float raw_total
+        +float final_score
+    }
+    class MemberScoreOut {
+        <<Pydantic response model>>
+        +int member_id
+        +float score
+        +ScoreBreakdown breakdown
+    }
+    MemberScoreOut --> ScoreBreakdown
+
+    class UserCreate {
+        <<Pydantic request model>>
+        +EmailStr email
+        +str password
+        +str signup_code
+    }
+    class UserLogin {
+        <<Pydantic request model>>
+        +EmailStr email
+        +str password
+    }
+    class UserOut {
+        <<Pydantic response model>>
+        +int id
+        +str email
+        +str role
+        +str position
+    }
+    class Token {
+        <<Pydantic response model>>
+        +str access_token
+        +str token_type
+    }
+
+    class StatsOverview {
+        <<Pydantic response model>>
+        +int total_members
+        +int active_members
+        +int inactive_members
+        +float active_rate
+        +date reference_date
+    }
+    class CategoryCount {
+        <<Pydantic response model>>
+        +str label
+        +int count
+        +float percentage
+    }
+    class MonthlyTrendPoint {
+        <<Pydantic response model>>
+        +date month
+        +int joined
+        +int cumulative
+    }
+
+    class ScoringService {
+        <<module: app/scoring.py>>
+        +compute_engagement_score(...) ScoreResult
+        REFERENCE_DATE
+        INACTIVITY_THRESHOLD_DAYS
+        SEMESTER_LENGTH_DAYS
+    }
+    ScoringService ..> Member : reads fields
+    MemberOut ..> ScoringService : engagement_score computed live
+    MemberScoreOut ..> ScoringService
+
+    class ClusteringService {
+        <<module: app/clustering.py>>
+        +build_feature_matrix(members, ref_date)
+        +fit_kmeans(X, k)
+        +describe_clusters(df, labels)
+        +name_clusters(profiles, means)
+    }
+    ClusteringService ..> ScoringService : engagement_score feature
+    ClusteringService ..> Member
+
+    class CollaborationGraphService {
+        <<module: app/collaboration_graph.py — reads a flat file, not Postgres>>
+        +build_graph(data, weighting)
+        +prune_weak_edges(G, min_weight)
+        +compute_centrality(G)
+        +detect_communities(G)
+        PROJECT_GROUP_WEIGHT
+        DEFAULT_MIN_WEIGHT
+    }
+    CollaborationGraphService ..> "data/branch_activity.json" : reads flat file, not Postgres
+
+    class ReportsService {
+        <<module: app/reports.py>>
+        +build_monthly_report_pdf(members, year, month)
+        +build_post_event_report_pdf(members, event_name)
+        +build_travel_grant_report_pdf(members, grant_name)
+    }
+    ReportsService ..> "mock_members.MOCK_MEMBERS" : hardcoded single fake member, NOT the Member table

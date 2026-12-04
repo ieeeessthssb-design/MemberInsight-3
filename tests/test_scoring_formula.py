@@ -172,3 +172,46 @@ def test_backend_vs_notebook_agree(case, notebook_fn):
     assert b_final == pytest.approx(n_final), (
         f"{case['case_id']}: DRIFT final -- backend={b_final}, notebook={n_final}"
     )
+
+
+def test_backend_defaults_to_shared_reference_date_not_today():
+    """Without an explicit reference_date the API must score as of the shared
+    REFERENCE_DATE. Dates are chosen to sit just inside both thresholds at
+    REFERENCE_DATE, so scoring against any later "today" would add a semester
+    of seniority and an inactivity penalty and change the result."""
+    import re
+    from app.scoring import REFERENCE_DATE as ref
+
+    result = backend_score(
+        events_attended=2,
+        committee_roles=0,
+        certifications="",
+        travel_grant_applications=0,
+        join_date=ref - datetime.timedelta(days=181),
+        last_activity_date=ref - datetime.timedelta(days=90),
+    )
+    assert result.seniority_points == 0.0
+    assert result.inactivity_penalty == 0.0
+    assert result.final_score == 2.0
+
+    source = (REPO_ROOT / "backend" / "app" / "scoring.py").read_text()
+    assert "today()" not in re.sub(r"#.*", "", source), "scoring must not read the wall clock"
+
+
+def test_notebooks_share_backend_reference_date(notebook_fn):
+    """Both notebooks must take their date from backend/app/scoring.py rather
+    than hard-coding one; two different hard-coded dates is how the cleaning
+    notebook, the scoring notebook and the API drifted apart."""
+    import re
+    from app.scoring import REFERENCE_DATE as ref
+
+    _, nb_reference_date = notebook_fn
+    assert nb_reference_date.date() == ref
+
+    for name in ("01_load_and_clean.ipynb", "scoring_pipeline.ipynb"):
+        nb = json.loads((REPO_ROOT / "notebooks" / name).read_text(encoding="utf-8"))
+        code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+        assert "from app.scoring import REFERENCE_DATE" in code, name
+        assert not re.search(r"Timestamp\(\s*[\"']\d{4}-\d{2}-\d{2}", code), (
+            f"{name} hard-codes its own reference date"
+        )

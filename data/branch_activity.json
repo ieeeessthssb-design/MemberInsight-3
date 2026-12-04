@@ -1,0 +1,801 @@
+{
+  "members": [
+    {
+      "member_id": 1,
+      "name": "Skander Meddeb",
+      "specialty": "Mechatronics",
+      "year": "3rd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 2,
+      "name": "Youssef Kacem",
+      "specialty": "Industrial",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 3,
+      "name": "Rahma Gharbi",
+      "specialty": "Industrial",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 4,
+      "name": "Salma Marzouki",
+      "specialty": "Mechatronics",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 5,
+      "name": "Salma Feki",
+      "specialty": "Mechatronics",
+      "year": "1st year",
+      "committee_role": "chair"
+    },
+    {
+      "member_id": 6,
+      "name": "Ghassen Chaabane",
+      "specialty": "EE",
+      "year": "3rd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 7,
+      "name": "Ghassen Sahli",
+      "specialty": "Mechatronics",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 8,
+      "name": "Ahmed Feki",
+      "specialty": "EE",
+      "year": "2nd year",
+      "committee_role": "logistics"
+    },
+    {
+      "member_id": 9,
+      "name": "Chaâbane Feki",
+      "specialty": "CS",
+      "year": "3rd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 10,
+      "name": "Nada Kacem",
+      "specialty": "Civil",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 11,
+      "name": "Rahma Sahli",
+      "specialty": "Civil",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 12,
+      "name": "Amine Feki",
+      "specialty": "Civil",
+      "year": "1st year",
+      "committee_role": "communications"
+    },
+    {
+      "member_id": 13,
+      "name": "Nour Nasri",
+      "specialty": "EE",
+      "year": "2nd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 14,
+      "name": "Fedi Marzouki",
+      "specialty": "Telecom",
+      "year": "2nd year",
+      "committee_role": "communications"
+    },
+    {
+      "member_id": 15,
+      "name": "Meriem Cherni",
+      "specialty": "Telecom",
+      "year": "1st year",
+      "committee_role": "chair"
+    },
+    {
+      "member_id": 16,
+      "name": "Ines Bouzid",
+      "specialty": "EE",
+      "year": "1st year",
+      "committee_role": "communications"
+    },
+    {
+      "member_id": 17,
+      "name": "Ranim Mabrouk",
+      "specialty": "Mechatronics",
+      "year": "2nd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 18,
+      "name": "Seifeddine Jlassi",
+      "specialty": "Industrial",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 19,
+      "name": "Bilel Marzouki",
+      "specialty": "EE",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 20,
+      "name": "Amira Marzouki",
+      "specialty": "CS",
+      "year": "3rd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 21,
+      "name": "Nada Sahli",
+      "specialty": "Telecom",
+      "year": "2nd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 22,
+      "name": "Anis Nasri",
+      "specialty": "Mechatronics",
+      "year": "3rd year",
+      "committee_role": "chair"
+    },
+    {
+      "member_id": 23,
+      "name": "Meriem Sassi",
+      "specialty": "CS",
+      "year": "2nd year",
+      "committee_role": "logistics"
+    },
+    {
+      "member_id": 24,
+      "name": "Slim Ayadi",
+      "specialty": "CS",
+      "year": "1st year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 25,
+      "name": "Slim Jlassi",
+      "specialty": "Civil",
+      "year": "3rd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 26,
+      "name": "Firas Riahi",
+      "specialty": "Civil",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 27,
+      "name": "Rayen Nasri",
+      "specialty": "CS",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 28,
+      "name": "Sabrine Tlili",
+      "specialty": "Telecom",
+      "year": "1st year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 29,
+      "name": "Wafa Baccouche",
+      "specialty": "Mechatronics",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 30,
+      "name": "Rayen Guesmi",
+      "specialty": "Mechatronics",
+      "year": "3rd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 31,
+      "name": "Béchir Kacem",
+      "specialty": "Mechatronics",
+      "year": "3rd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 32,
+      "name": "Marwen Cherni",
+      "specialty": "Civil",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 33,
+      "name": "Chaâbane Sassi",
+      "specialty": "EE",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 34,
+      "name": "Mehdi Khelifi",
+      "specialty": "CS",
+      "year": "2nd year",
+      "committee_role": "chair"
+    },
+    {
+      "member_id": 35,
+      "name": "Rahma Yahyaoui",
+      "specialty": "Telecom",
+      "year": "2nd year",
+      "committee_role": null
+    },
+    {
+      "member_id": 36,
+      "name": "Chaâbane Marzouki",
+      "specialty": "Industrial",
+      "year": "2nd year",
+      "committee_role": "communications"
+    },
+    {
+      "member_id": 37,
+      "name": "Ghassen Hammami",
+      "specialty": "EE",
+      "year": "3rd year",
+      "committee_role": "chair"
+    },
+    {
+      "member_id": 38,
+      "name": "Bilel Nasri",
+      "specialty": "Civil",
+      "year": "3rd year",
+      "committee_role": "treasury"
+    },
+    {
+      "member_id": 39,
+      "name": "Nour Guesmi",
+      "specialty": "Civil",
+      "year": "3rd year",
+      "committee_role": "logistics"
+    },
+    {
+      "member_id": 40,
+      "name": "Yosra Baccouche",
+      "specialty": "Mechatronics",
+      "year": "1st year",
+      "committee_role": "logistics"
+    },
+    {
+      "member_id": 41,
+      "name": "Zied Baccouche",
+      "specialty": "CS",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 42,
+      "name": "Sabrine Guesmi",
+      "specialty": "EE",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 43,
+      "name": "Aymen Gharbi",
+      "specialty": "CS",
+      "year": "1st year",
+      "committee_role": "communications"
+    },
+    {
+      "member_id": 44,
+      "name": "Amine Cherni",
+      "specialty": "Industrial",
+      "year": "1st year",
+      "committee_role": null
+    },
+    {
+      "member_id": 45,
+      "name": "Sabrine Nasri",
+      "specialty": "Mechatronics",
+      "year": "1st year",
+      "committee_role": "treasury"
+    }
+  ],
+  "events": [
+    {
+      "event_id": 1,
+      "name": "Robotics build session",
+      "kind": "working_session",
+      "date": "2026-03-06",
+      "attendee_ids": [
+        17,
+        23,
+        39
+      ]
+    },
+    {
+      "event_id": 2,
+      "name": "Website sprint",
+      "kind": "working_session",
+      "date": "2026-05-04",
+      "attendee_ids": [
+        8,
+        30,
+        31,
+        32
+      ]
+    },
+    {
+      "event_id": 3,
+      "name": "PCB layout session",
+      "kind": "working_session",
+      "date": "2026-02-23",
+      "attendee_ids": [
+        6,
+        7,
+        10,
+        20,
+        31
+      ]
+    },
+    {
+      "event_id": 4,
+      "name": "App prototyping session",
+      "kind": "working_session",
+      "date": "2026-05-29",
+      "attendee_ids": [
+        2,
+        11,
+        14,
+        17,
+        31,
+        34
+      ]
+    },
+    {
+      "event_id": 5,
+      "name": "Firmware debugging session",
+      "kind": "working_session",
+      "date": "2026-01-12",
+      "attendee_ids": [
+        2,
+        6,
+        10,
+        20,
+        24,
+        34,
+        35
+      ]
+    },
+    {
+      "event_id": 6,
+      "name": "Dataset labeling session",
+      "kind": "working_session",
+      "date": "2026-02-16",
+      "attendee_ids": [
+        11,
+        15,
+        23,
+        24,
+        33,
+        34,
+        35,
+        40
+      ]
+    },
+    {
+      "event_id": 7,
+      "name": "Poster design session",
+      "kind": "working_session",
+      "date": "2026-03-25",
+      "attendee_ids": [
+        13,
+        15,
+        16,
+        40,
+        41
+      ]
+    },
+    {
+      "event_id": 8,
+      "name": "Git & Collaboration Workshop",
+      "kind": "workshop",
+      "date": "2026-01-22",
+      "attendee_ids": [
+        2,
+        13,
+        15,
+        23,
+        32,
+        34,
+        40
+      ]
+    },
+    {
+      "event_id": 9,
+      "name": "Intro to FastAPI Workshop",
+      "kind": "workshop",
+      "date": "2025-12-22",
+      "attendee_ids": [
+        6,
+        13,
+        17,
+        23,
+        24,
+        29,
+        31,
+        39,
+        41
+      ]
+    },
+    {
+      "event_id": 10,
+      "name": "PCB Design Workshop",
+      "kind": "workshop",
+      "date": "2025-11-01",
+      "attendee_ids": [
+        1,
+        6,
+        7,
+        13,
+        14,
+        15,
+        22,
+        23,
+        31,
+        39,
+        43
+      ]
+    },
+    {
+      "event_id": 11,
+      "name": "Public Speaking Workshop",
+      "kind": "workshop",
+      "date": "2025-11-05",
+      "attendee_ids": [
+        6,
+        11,
+        12,
+        13,
+        22,
+        25,
+        26,
+        28,
+        30,
+        31,
+        34,
+        38,
+        39
+      ]
+    },
+    {
+      "event_id": 12,
+      "name": "Machine Learning 101 Workshop",
+      "kind": "workshop",
+      "date": "2025-11-11",
+      "attendee_ids": [
+        1,
+        2,
+        7,
+        9,
+        10,
+        17,
+        23,
+        30,
+        31,
+        38,
+        39,
+        40,
+        41,
+        44,
+        45
+      ]
+    },
+    {
+      "event_id": 13,
+      "name": "Robotics Workshop",
+      "kind": "workshop",
+      "date": "2026-01-11",
+      "attendee_ids": [
+        2,
+        13,
+        14,
+        16,
+        17,
+        19,
+        21,
+        28,
+        33,
+        43
+      ]
+    },
+    {
+      "event_id": 14,
+      "name": "CV & Interview Prep Workshop",
+      "kind": "workshop",
+      "date": "2026-05-27",
+      "attendee_ids": [
+        4,
+        9,
+        10,
+        23,
+        27,
+        30,
+        33,
+        34,
+        35,
+        38,
+        43,
+        44
+      ]
+    },
+    {
+      "event_id": 15,
+      "name": "General Assembly - Fall",
+      "kind": "plenary",
+      "date": "2026-05-18",
+      "attendee_ids": [
+        1,
+        2,
+        4,
+        7,
+        8,
+        9,
+        10,
+        12,
+        18,
+        21,
+        25,
+        26,
+        27,
+        29,
+        31,
+        33,
+        34,
+        35,
+        36,
+        39,
+        41,
+        42,
+        43,
+        44
+      ]
+    },
+    {
+      "event_id": 16,
+      "name": "General Assembly - Spring",
+      "kind": "plenary",
+      "date": "2026-01-02",
+      "attendee_ids": [
+        2,
+        3,
+        4,
+        5,
+        7,
+        9,
+        11,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        21,
+        23,
+        25,
+        29,
+        31,
+        33,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        44,
+        45
+      ]
+    },
+    {
+      "event_id": 17,
+      "name": "Elections Assembly",
+      "kind": "plenary",
+      "date": "2025-10-18",
+      "attendee_ids": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        20,
+        22,
+        23,
+        24,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        33,
+        37,
+        39,
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "event_id": 18,
+      "name": "Budget Review Assembly",
+      "kind": "plenary",
+      "date": "2025-10-16",
+      "attendee_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        12,
+        13,
+        14,
+        16,
+        19,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44
+      ]
+    },
+    {
+      "event_id": 19,
+      "name": "End of Year Assembly",
+      "kind": "plenary",
+      "date": "2026-05-30",
+      "attendee_ids": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        8,
+        9,
+        11,
+        12,
+        14,
+        15,
+        17,
+        18,
+        19,
+        20,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        44,
+        45
+      ]
+    }
+  ],
+  "project_groups": [
+    {
+      "group_id": 1,
+      "name": "Line-Following Robot",
+      "member_ids": [
+        4,
+        6,
+        11,
+        28
+      ]
+    },
+    {
+      "group_id": 2,
+      "name": "MemberInsight Dashboard",
+      "member_ids": [
+        19,
+        25,
+        33,
+        39,
+        43
+      ]
+    },
+    {
+      "group_id": 3,
+      "name": "IoT Weather Station",
+      "member_ids": [
+        16,
+        19,
+        45
+      ]
+    },
+    {
+      "group_id": 4,
+      "name": "IEEEXtreme Prep Team",
+      "member_ids": [
+        3,
+        11,
+        12,
+        18,
+        29,
+        30
+      ]
+    },
+    {
+      "group_id": 5,
+      "name": "Solar Car Telemetry",
+      "member_ids": [
+        1,
+        17,
+        22,
+        24
+      ]
+    },
+    {
+      "group_id": 6,
+      "name": "Chatbot Assistant",
+      "member_ids": [
+        3,
+        16,
+        20,
+        21,
+        36
+      ]
+    }
+  ]
+}

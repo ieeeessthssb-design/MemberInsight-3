@@ -1,0 +1,26 @@
+%% Use case diagram — actors and capabilities CONFIRMED BY TESTING against
+%% the running backend (2026-09-15): every /members, /stats, /analytics and
+%% /reports route requires require_officer (a valid JWT with role=officer);
+%% /auth/signup and /auth/login are open; every other route 401s with no
+%% token and 401/403s with an invalid or non-officer token.
+%% No "member" (non-officer) role exists anywhere in the code or the
+%% officer allowlist — the CDC's "membre simple" viewer role has no
+%% corresponding implementation. See security.md.
+flowchart LR
+    Anon(("Anonymous\nvisitor"))
+    Officer(("Officer\n(role=officer JWT)"))
+
+    Anon --> UC1["Sign up\n(POST /auth/signup —\nrequires officer-allowlisted email\n+ OFFICER_SIGNUP_CODE;\n503 if the code is unset)"]
+    Anon --> UC2["Log in\n(POST /auth/login)"]
+
+    Officer --> UC3["View branch overview stats\n(/stats/overview, /stats/by-year,\n/stats/by-specialty, /stats/skills,\n/stats/monthly-trend)"]
+    Officer --> UC4["List / view members\n(/members, /members/{id})"]
+    Officer --> UC5["View a member's engagement score\nbreakdown (/members/{id}/score)"]
+    Officer --> UC6["Search & filter members\n(client-side, in the browser)"]
+    Officer --> UC7["Export filtered members to CSV\n(client-side download)"]
+    Officer --> UC8["View clusters\n(/analytics/clusters,\n/analytics/clusters/summary)"]
+    Officer --> UC9["Download PDF reports\n(/reports/monthly, /post-event,\n/travel-grant)"]
+    Officer --> UC11["Manage the roster\n(add / edit members, archive & restore —\nPOST, PATCH, DELETE /members)"]
+    Officer --> UC12["Maintain a member's skills,\ncertifications and activities\n(/members/{id}/skills, /certifications,\n/activities)"]
+    Officer --> UC13["Change own password\n(/auth/me, /auth/change-password)"]
+    Officer --> UC10["View collaboration graph\n(/analytics/collaboration-graph)"]

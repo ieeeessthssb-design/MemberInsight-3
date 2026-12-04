@@ -1,0 +1,39 @@
+%% System architecture — AS BUILT, verified against the repository and the
+%% running application on 2026-09-15. Not a proposal.
+%% Caption: what components exist, how they talk to each other, and every
+%% path by which data can leave the application's control.
+flowchart TB
+    subgraph client["Browser (officer's machine)"]
+        FE["React SPA (Vite dev server)\nfrontend/src\nlocalStorage: JWT"]
+    end
+
+    subgraph server["Local host / Docker (docker-compose.yml)"]
+        API["FastAPI backend\nbackend/app/main.py\n:8000"]
+        DB[("PostgreSQL 16\nmemberinsight_db\n:5432 container / host port from DB_PORT")]
+    end
+
+    subgraph offline["Offline pipeline (not part of the running app)"]
+        NB1["notebooks/01_load_and_clean.ipynb"]
+        NB2["notebooks/scoring_pipeline.ipynb"]
+        CSV1["data/member_synthetic.csv"]
+        CSV2["data/members_cleaned.csv"]
+        CSV3["data/members_scored.csv"]
+    end
+
+    CSV1 --> NB1 --> CSV2 --> NB2 --> CSV3
+
+    FE -- "HTTPS/HTTP JSON, Bearer JWT\nfetch()" --> API
+    API -- "SQLAlchemy / psycopg2" --> DB
+    CSV3 -- "seed_members() on backend startup\n(idempotent: skipped if members has rows)" --> DB
+
+    API -- "GET /members, /stats/*, /members/{id}/score" --> FE
+    API -- "POST /auth/login, /auth/signup" --> FE
+
+    FE -- "CSV file (Blob + <a download>)\nclient-side, browser Save dialog" --> EXIT1["Member data leaves the app:\nlocal file on officer's machine"]
+    API -- "PDF file (Content-Disposition: attachment)\nGET /reports/monthly|post-event|travel-grant" --> EXIT2["Report data leaves the app:\ndownloaded PDF\n(built from hardcoded mock_members.py,\nNOT the Postgres members table — see api-reference.md)"]
+
+    classDef exit fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d;
+    class EXIT1,EXIT2 exit;
+
+    classDef offline fill:#f3f4f6,stroke:#9ca3af,color:#374151;
+    class NB1,NB2,CSV1,CSV2,CSV3 offline;

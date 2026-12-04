@@ -1,0 +1,7 @@
+[
+  { "email": "chair@ieee-essths-fake.tn", "name": "Yassine Karoui", "position": "chair" },
+  { "email": "vicechair@ieee-essths-fake.tn", "name": "Salma Ben Youssef", "position": "vice_chair" },
+  { "email": "secretary@ieee-essths-fake.tn", "name": "Omar Trabelsi", "position": "secretary" },
+  { "email": "treasurer@ieee-essths-fake.tn", "name": "Nour Hajji", "position": "treasurer" },
+  { "email": "media@ieee-essths-fake.tn", "name": "Ines Chaouch", "position": "media" }
+]

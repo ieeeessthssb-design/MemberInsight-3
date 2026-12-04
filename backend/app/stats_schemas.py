@@ -7,6 +7,7 @@ class StatsOverview(BaseModel):
     active_members: int
     inactive_members: int
     active_rate: float
+    reference_date: datetime.date  # "Active" is measured as of this date
 
 class CategoryCount(BaseModel):
     # Reused for by-year, by-specialty and skills

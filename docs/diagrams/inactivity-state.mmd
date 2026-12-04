@@ -1,0 +1,28 @@
+%% State diagram — the only elapsed-time-based classification found in the
+%% repository: active vs. inactive. Verified: backend/app/scoring.py
+%% (inactivity penalty) and backend/app/routers/stats.py (active/inactive
+%% counts) both import the SAME constants (INACTIVITY_THRESHOLD_DAYS = 90,
+%% REFERENCE_DATE) from scoring.py — checked specifically for a
+%% two-different-windows split per the documentation plan, and found NONE:
+%% both consumers use one shared threshold and one shared reference date.
+stateDiagram-v2
+    [*] --> Active : last_activity_date within\nINACTIVITY_THRESHOLD_DAYS (90 days)\nof REFERENCE_DATE (2026-07-22,\noverridable via REFERENCE_DATE env var)
+    Active --> Inactive : REFERENCE_DATE - last_activity_date > 90 days
+    Inactive --> Active : a new last_activity_date within 90 days\nof REFERENCE_DATE is recorded\n(no code path currently updates\nlast_activity_date after seeding — see datasets.md)
+
+    note right of Active
+        stats.py /stats/overview:
+        active = COUNT(last_activity_date >= REFERENCE_DATE - 90d)
+        Same cutoff, independently computed
+        with the same imported constants.
+    end note
+
+    note right of Inactive
+        scoring.py compute_engagement_score:
+        inactivity_penalty = -1.0 if
+        (REFERENCE_DATE - last_activity_date) > 90
+        else 0.0
+        Member.is_inactive column exists but is a
+        write-once seed snapshot, never read back
+        (see data-model.md / er-diagram.mmd).
+    end note

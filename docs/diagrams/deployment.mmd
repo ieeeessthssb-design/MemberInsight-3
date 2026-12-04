@@ -1,0 +1,31 @@
+%% Deployment diagram — AS BUILT. The repository still contains no hosting
+%% or CI/CD configuration (no .github/ directory, no vercel.json,
+%% render.yaml, Procfile or fly.toml anywhere in the repo). It now DOES
+%% contain a frontend/Dockerfile and nginx.conf, so all three services —
+%% db, backend, frontend — build and run as containers via
+%% `docker compose up -d --build`. This diagram documents that local
+%% docker-compose topology; it is not a proposal for a hosted/production
+%% deployment.
+flowchart TB
+    subgraph host["Developer's machine"]
+        subgraph compose["docker-compose.yml"]
+            subgraph dbc["memberinsight_db container\n(postgres:16)"]
+                pg[(PostgreSQL)]
+            end
+            subgraph bec["memberinsight_backend container\n(built from backend/Dockerfile,\nCOPY of repo source at build time —\nNOT a bind mount / live-reload)"]
+                api[uvicorn app.main:app]
+            end
+            subgraph fec["memberinsight_frontend container\n(built from frontend/Dockerfile:\nnode build stage -> nginx:1.27-alpine serve stage)"]
+                nginx["nginx :80\nstatic frontend/dist + SPA fallback\n(nginx.conf: try_files ... /index.html)"]
+            end
+        end
+    end
+
+    pg -- "127.0.0.1:${DB_PORT:-5432}->5432\nloopback-only, per docker-compose.yml comment" --> host
+    api -- "0.0.0.0:8000->8000\nno TLS, no origin allowlist beyond\nCORS localhost:5173" --> host
+    nginx -- "0.0.0.0:5173->80\nhost port kept at 5173 to match the\nbackend's CORS allowlist" --> host
+
+    api -- "DATABASE_URL (postgresql://...@db:5432/...)" --> pg
+    nginx -. "VITE_API_BASE_URL baked in at IMAGE BUILD time\n(Vite convention) — the browser calls this\nURL directly, not through nginx" .-> api
+
+    note["Still no hosted/production deployment (no Vercel/Render config,\nno CI/CD). The CDC's 'Dashboard web déployé (Vercel/Render) ou\ndémo locale documentée' deliverable is now met more fully than\nbefore: `docker compose up -d --build` runs the full stack —\ndb + backend + frontend — as containers, not just db + backend\nwith a host-run vite dev server. See operations/deploy.md."]

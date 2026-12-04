@@ -1,10 +1,12 @@
-// Basic Stats Card component to display a label and value
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function StatCard({ label, value }) {
   return (
-    <div className="stat-card">
-      <p className="stat-card-value">{value}</p>
-      <p className="stat-card-label">{label}</p>
-    </div>
+    <Card>
+      <CardContent>
+        <p className="text-2xl font-bold">{value}</p>
+        <p className="text-sm text-muted-foreground">{label}</p>
+      </CardContent>
+    </Card>
   );
 }
